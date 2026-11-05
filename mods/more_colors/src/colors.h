@@ -29,9 +29,55 @@ typedef struct ElementColorDesc
     GXColor *col;
 } ElementColorDesc;
 
+typedef enum TEVColorKind
+{
+    TEVCOLOR_NONE,
+    TEVCOLOR_0,
+    TEVCOLOR_KONST,
+} TEVColorKind;
+
+typedef enum KirbyPartKind
+{
+    KIRBYPART_BODY,
+    KIRBYPART_BLUSH,
+    KIRBYPART_SHOE,
+    KIRBYPART_NUM,
+} KirbyPartKind;
+
+typedef enum KirbyModelKind
+{
+    KIRBYMODEL_RDKIRBY,
+    KIRBYMODEL_PLICON,
+    KIRBYMODEL_NUM,
+} KirbyModelKind;
+
+typedef struct KirbyMaterialPath
+{
+    u8 jobj_idx;
+    u8 dobj_idx;
+    u8 tobj_idx;
+    TEVColorKind tev_kind : 8;
+} KirbyMaterialPath;
+
+typedef struct KirbyTextureDesc
+{
+    KirbyPartKind part_kind : 8;    // to know which color to use
+    u8 mat_num;
+    KirbyMaterialPath *mats;
+} KirbyTextureDesc;
+
+typedef struct KirbyMaterialLookup
+{
+    u8 num;
+    KirbyTextureDesc *descs;
+} KirbyMaterialLookup;
+
 void Select_SetUIColor(JOBJ *j, int joint_idx, int dobj_idx, GXColor color);
 int Select_ColorToAnim(int color_idx);
 void Select_UpdatePlyBoard(JOBJ *j, int p_kind, int anim_frame, ElementColorDesc *desc);
+
+void Colors_ApplyToModel(JOBJ *j, KirbyModelKind model_kind, GXColor *colors);
+
 void Colors_ApplyPatches();
-void Colors_Init(char *file_name);
+void Colors_Init();
 #endif

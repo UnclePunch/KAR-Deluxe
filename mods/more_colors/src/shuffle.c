@@ -70,6 +70,28 @@ static GXColor stc_kirby_colors[][3] = {
     },
 };
 
+static COBJDesc g_rider_cobj_desc = (COBJDesc){
+    .class_name = 0,
+    .flags = 0,
+    .projection_type = PROJ_ORTHO,
+    .viewport_left = 0,
+    .viewport_right = 640,
+    .viewport_top = 0,
+    .viewport_bottom = 480,
+    .scissor_lr = 640,
+    .scissor_tb = 480,
+    .eye_desc = &(WOBJDesc){.pos = (Vec3){0, 0, 50}},
+    .interest_desc = &(WOBJDesc){.pos = (Vec3){0, 0, 0}},
+    .roll = 0,
+    .vector = 0,
+    .near = 1,
+    .far = 1000,
+    .projection_param.ortho.top = PLYSEL_ORTHOCAM_HEIGHT,
+    .projection_param.ortho.bottom = -PLYSEL_ORTHOCAM_HEIGHT,
+    .projection_param.ortho.left = -PLYSEL_ORTHOCAM_WIDTH,
+    .projection_param.ortho.right = PLYSEL_ORTHOCAM_WIDTH,
+};
+
 // kirby state replacement functions
 void Rider_WaitAnimCustom(RiderData *rd)
 {
@@ -92,6 +114,12 @@ void Rider_WaitAnimCustom(RiderData *rd)
 /////////////////////
 // Game Code Hooks //
 /////////////////////
+
+void SelectPly_OnMinorLoadStart()
+{
+    memset(stc_playerdata, 0, sizeof(PlayerData) * 5);
+}
+CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
 
 void SelectPly_ShuffleColor()
 {
@@ -156,7 +184,7 @@ void SelectPly_OnPlayerJoin(int ply)
     // OSReport("ply %d board_ortho_pos %.2f, %.2f\n", ply, ply_pos.X, ply_pos.Y);
 
     ply_pos.X *= PLYSEL_ORTHOCAM_WIDTH / (640.f / 2.f);
-    ply_pos.Y *= PLYSEL_ORTHOCAM_WIDTH / (480.f / 2.f);
+    ply_pos.Y *= PLYSEL_ORTHOCAM_HEIGHT / (480.f / 2.f);
     // OSReport("ply %d board_ortho_pos corrected %.2f, %.2f\n", ply, ply_pos.X, ply_pos.Y);
 
     // adjust X offset per ply
@@ -231,22 +259,23 @@ void SelectPly_InitColorShuffler()
     // create camera to render riders
     GOBJ *cam_gobj = GOBJ_EZCreator(0, 0, 0, 
                                     0, 0, 
-                                    HSD_OBJKIND_COBJ, Gm_GetMenuData()->city_select.sobj->cobjdesc[0],
+                                    HSD_OBJKIND_COBJ, &g_rider_cobj_desc,
                                     0, 0, 
                                     CObjThink_Common, (1 << GAMEGX_LIGHT) |
                                                         (1 << GAMEGX_RIDER) |
                                                         (1 << GAMEGX_PTCL1) |
                                                         (1 << GAMEGX_PTCL2),
                                                         6);
-    COBJ *c = cam_gobj->hsd_object;
-    float cam_width = PLYSEL_ORTHOCAM_WIDTH;
-    float cam_height = PLYSEL_ORTHOCAM_WIDTH;
-    CObj_SetOrtho(c, cam_width, -cam_width, -cam_height, cam_height);
-    CObj_SetEyePosition(c, &(Vec3){0, 2, 50});
+    // COBJ *c = cam_gobj->hsd_object;
+    // float cam_width = PLYSEL_ORTHOCAM_WIDTH;
+    // float cam_height = PLYSEL_ORTHOCAM_WIDTH;
+    // CObj_SetOrtho(c, cam_width, -cam_width, -cam_height, cam_height);
+    // CObj_SetEyePosition(c, &(Vec3){0, 2, 50});
 
     Gm_Init3DLite();
     // Effect_Init();
 
+    // create riders
     for (int ply = 0; ply < 4; ply++)
     {  
         RiderDesc rd_desc = {
@@ -281,7 +310,6 @@ void SelectPly_InitColorShuffler()
 
         SelectPly_OnPlayerLeave(ply);
     }
-
 
 }
 
@@ -364,6 +392,8 @@ void Colors_CreateColorShuffler()
 void Colors_InitColorShuffler()
 {
     CODEPATCH_HOOKAPPLY(0x80037aa4);
+
+    CODEPATCH_HOOKAPPLY(0x8003b2d0);
     
     CODEPATCH_HOOKAPPLY(0x80032304);
     CODEPATCH_HOOKAPPLY(0x80032f9c);

@@ -11,6 +11,12 @@ void OnBoot()
 
     return;
 }
+
+void OnSaveLoaded()
+{
+    return;
+}
+
 void OnSceneChange()
 {
     return;
@@ -24,7 +30,6 @@ void On3DLoadEnd()
 
 void OnPlayerSelectLoad()
 {
-    SelectPly_InitColorShuffler();
     return;
 }
 
@@ -35,6 +40,7 @@ ModDesc mod_desc = {
     .version.minor = 1,
     .affects_gameplay = false,
     .OnBoot = OnBoot,
+    .OnSaveLoaded = OnSaveLoaded,
     .On3DLoadEnd = On3DLoadEnd,
     .OnSceneChange = OnSceneChange,
     .OnPlayerSelectLoad = OnPlayerSelectLoad,

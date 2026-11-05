@@ -10,7 +10,6 @@
 
 void Colors_InitColorShuffler();
 void Colors_CreateColorShuffler();
-void SelectPly_InitColorShuffler();
 void SelectPly_CreateShuffleColor();
 
 #endif

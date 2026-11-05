@@ -91,6 +91,34 @@ static COBJDesc g_rider_cobj_desc = (COBJDesc){
     .projection_param.ortho.left = -PLYSEL_ORTHOCAM_WIDTH,
     .projection_param.ortho.right = PLYSEL_ORTHOCAM_WIDTH,
 };
+static LightGroup *g_rider_lobj_group_arr[] = {
+    &(LightGroup){
+        .lobj_desc = &(LObjDesc){
+            .flags = LOBJ_DIFFUSE,
+            .attnflags = 0,
+            .color = (GXColor){204, 204, 204, 0},
+        },
+    },
+    &(LightGroup){
+        .lobj_desc = &(LObjDesc){
+            .flags = LOBJ_INFINITE | LOBJ_DIFFUSE | LOBJ_SPECULAR,
+            .attnflags = 0,
+            .color = (GXColor){255, 255, 255, 0},
+            .position = &(WOBJDesc){.pos = (Vec3){-8.75, 17.5, 22.75}},
+            .u.shininess = &(f32){16.f},
+        },
+    },
+    &(LightGroup){
+        .lobj_desc = &(LObjDesc){
+            .flags = LOBJ_POINT | LOBJ_DIFFUSE | LOBJ_SPECULAR | LOBJ_HIDDEN,
+            .attnflags = 0,
+            .color = (GXColor){255, 255, 255, 0},
+            .position = &(WOBJDesc){.pos = (Vec3){0, 0.525, 17.5}},
+            .u.point = (void *)&(int[]){0x3f7d70a4, 0x44dac000, 3},
+        },
+    },
+    0,
+};
 
 // kirby state replacement functions
 void Rider_WaitAnimCustom(RiderData *rd)
@@ -111,59 +139,7 @@ void Rider_WaitAnimCustom(RiderData *rd)
     rd->is_hidden = was_hidden;
 }
 
-/////////////////////
-// Game Code Hooks //
-/////////////////////
-
-void SelectPly_OnMinorLoadStart()
-{
-    memset(stc_playerdata, 0, sizeof(PlayerData) * 5);
-}
-CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
-
-void SelectPly_ShuffleColor()
-{
-    for (int ply = 0; ply < 4; ply++)
-    {
-        GOBJ *cursor0_gobj = Gm_GetMenuData()->city_select.cursor0_gobj[ply];
-        CitySelectCursor0Data *cd = cursor0_gobj->userdata;
-
-        // if hovering over our own player and we are ready, check to shuffle colors on A press
-        if (cd->ply == ply && cd->selected_state == 0)
-        {
-            int down = Pad_GetDown(ply);
-
-            if (down & PAD_BUTTON_A)
-            {
-                // generate random colors for body, face, and shoes
-                GXColor rand_colors[KIRBYPART_NUM];
-                for (int i = 0; i < KIRBYPART_NUM; i++)
-                {
-                    rand_colors[i].r = HSD_Randi(256);
-                    rand_colors[i].g = HSD_Randi(256);
-                    rand_colors[i].b = HSD_Randi(256);
-                    rand_colors[i].a = 255;
-
-                    static char *part_names[] = {
-                        "body",
-                        "face",
-                        "shoes",
-                    };
-
-                    // OSReport("Generated %s color: (%d, %d, %d, %d)\n", part_names[i], rand_colors[i].r, rand_colors[i].g, rand_colors[i].b, rand_colors[i].a);
-                }
-            
-                GOBJ *r = Ply_GetRiderGObj(ply);
-                Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, rand_colors);
-
-                // play sound effect
-                SFX_Play(FGMMENU_CS_KETTEI); 
-            }
-        }
-    }
-}
-CODEPATCH_HOOKCREATE(0x80037aa4, "", SelectPly_ShuffleColor, "", 0)
-
+// custom player select screen functions
 void SelectPly_OnPlayerJoin(int ply)
 {
     GOBJ *r = Ply_GetRiderGObj(ply);
@@ -173,13 +149,13 @@ void SelectPly_OnPlayerJoin(int ply)
     RiderData *rd = r->userdata;
     ScMenuCommon *md = Gm_GetMenuData();
 
-    // project board position to ortho cam pos
+    // get joint we want to place the rider at
     Vec3 board_joint_pos, ply_pos;    
     JObj_GetChildPosition(md->city_select.board_gobj->hsd_object, 1 + ((ply * 7) + 6), &board_joint_pos);
     // OSReport("ply %d board_pos %.2f, %.2f\n", ply, board_joint_pos.X, board_joint_pos.Y);
 
+    // project board position to ortho cam pos
     COBJ_ProjectPoint(md->cam_gobj->hsd_object, &board_joint_pos, &ply_pos, 0);
-    ply_pos.X = (ply_pos.X - (640.f / 2.f));
     ply_pos.Y = -(ply_pos.Y - (480.f / 2.f));
     // OSReport("ply %d board_ortho_pos %.2f, %.2f\n", ply, ply_pos.X, ply_pos.Y);
 
@@ -190,7 +166,7 @@ void SelectPly_OnPlayerJoin(int ply)
     // adjust X offset per ply
     float x_mult = (ply < 2) ? 1 : -1;
 
-    ply_pos.X += x_mult * 0.3;
+    ply_pos.X += x_mult * 0.4;
     ply_pos.Y += -0.8;
     rd->pos = ply_pos;
     // OSReport("ply %d pos (%p) %.2f, %.2f\n", ply, &rd->pos, rd->pos.X, rd->pos.Y);
@@ -202,8 +178,6 @@ void SelectPly_OnPlayerJoin(int ply)
 
     rd->is_hidden = 0;
 }
-CODEPATCH_HOOKCREATE(0x80032304, "mr 3, 30\n\t", SelectPly_OnPlayerJoin, "", 0)
-
 void SelectPly_OnPlayerLeave(int ply)
 {
     GOBJ *r = Ply_GetRiderGObj(ply);
@@ -214,32 +188,7 @@ void SelectPly_OnPlayerLeave(int ply)
 
     rd->is_hidden = 1;
 }
-CODEPATCH_HOOKCREATE(0x80032f9c, "mr 3, 25\n\t", SelectPly_OnPlayerLeave, "", 0)
-
-void SelectPly_UpdateModelColor(int ply, int color)
-{
-    GOBJ *r = Ply_GetRiderGObj(ply);
-
-    if (!r)
-        return;
-
-    // apply color
-    if (color < GetElementsIn(stc_kirby_colors))
-        Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, stc_kirby_colors[color]);
-}
-CODEPATCH_HOOKCREATE(0x80159f94, "mr 3, 29\n\t" "mr 4, 31\n\t", SelectPly_UpdateModelColor, "", 0)
-
-void SelectPly_OnMinorExit()
-{
-    void (*Gm_Destroy3DLite)() = (void *)0x8000b884;
-    Gm_Destroy3DLite();
-    
-}
-CODEPATCH_HOOKCREATE(0x8003b4b8, "", SelectPly_OnMinorExit, "", 0)
-
-//
-
-void SelectPly_InitColorShuffler()
+void SelectPly_CreateShuffle()
 {
     void (*Effect_Init)() = (void *)0x80233908;
     void (*Gm_Init3DLite)() = (void *)0x8000b82c;
@@ -248,13 +197,7 @@ void SelectPly_InitColorShuffler()
     void (*GmTitle_CreateCObj)() = (void *)0x8013a288;
     void (*GmTitle_CreateLObj)() = (void *)0x8013b2e4;
 
-    // HSD_Archive *rdkirby_archive = File_GetPreloadedFile("RdKirby.dat");
-    // rdDataKirby *rd_data_kirby = Archive_GetPublicAddress(rdkirby_archive, "rdDataKirby");
-
-    GmTitle_LoadAssets();
-    // GmTitle_CreateCObj();
-    GmTitle_CreateLObj();
-    // LObj_SetupInit();
+    AudioTrack_Init();
 
     // create camera to render riders
     GOBJ *cam_gobj = GOBJ_EZCreator(0, 0, 0, 
@@ -266,11 +209,21 @@ void SelectPly_InitColorShuffler()
                                                         (1 << GAMEGX_PTCL1) |
                                                         (1 << GAMEGX_PTCL2),
                                                         6);
-    // COBJ *c = cam_gobj->hsd_object;
+
+    // create lights
+    bp();
+    GOBJ *light_gobj = GOBJ_EZCreator(1, 1, 0, 
+                                        0, 0, 
+                                        HSD_OBJKIND_LOBJ, &g_rider_lobj_group_arr,
+                                        0, 0, 
+                                        LObj_GX, GAMEGX_LIGHT, 1);
+
     // float cam_width = PLYSEL_ORTHOCAM_WIDTH;
     // float cam_height = PLYSEL_ORTHOCAM_WIDTH;
     // CObj_SetOrtho(c, cam_width, -cam_width, -cam_height, cam_height);
     // CObj_SetEyePosition(c, &(Vec3){0, 2, 50});
+
+    memset(stc_playerdata, 0, sizeof(PlayerData) * 5);
 
     Gm_Init3DLite();
     // Effect_Init();
@@ -312,6 +265,105 @@ void SelectPly_InitColorShuffler()
     }
 
 }
+
+/////////////////////
+// Game Code Hooks //
+/////////////////////
+
+void SelectPly_OnMinorLoadStart()
+{
+    SelectPly_CreateShuffle();
+}
+CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
+
+void SelectPly_ShuffleInputCheck()
+{
+    for (int ply = 0; ply < 4; ply++)
+    {
+        GOBJ *cursor0_gobj = Gm_GetMenuData()->city_select.cursor0_gobj[ply];
+        CitySelectCursor0Data *cd = cursor0_gobj->userdata;
+
+        // if hovering over our own player and we are ready, check to shuffle colors on A press
+        if (cd->ply == ply && cd->selected_state == 0)
+        {
+            int down = Pad_GetDown(ply);
+
+            if (down & PAD_BUTTON_A)
+            {
+                // generate random colors for body, face, and shoes
+                GXColor rand_colors[KIRBYPART_NUM];
+                for (int i = 0; i < KIRBYPART_NUM; i++)
+                {
+                    rand_colors[i].r = HSD_Randi(256);
+                    rand_colors[i].g = HSD_Randi(256);
+                    rand_colors[i].b = HSD_Randi(256);
+                    rand_colors[i].a = 255;
+
+                    static char *part_names[] = {
+                        "body",
+                        "face",
+                        "shoes",
+                    };
+
+                    // OSReport("Generated %s color: (%d, %d, %d, %d)\n", part_names[i], rand_colors[i].r, rand_colors[i].g, rand_colors[i].b, rand_colors[i].a);
+                }
+            
+                GOBJ *r = Ply_GetRiderGObj(ply);
+                Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, rand_colors);
+
+                // play sound effect
+                SFX_Play(FGMMENU_CS_KETTEI); 
+            }
+        }
+    }
+}
+CODEPATCH_HOOKCREATE(0x80037aa4, "", SelectPly_ShuffleInputCheck, "", 0)
+
+void SelectPly_UpdateModelColor(int ply, int color)
+{
+    GOBJ *r = Ply_GetRiderGObj(ply);
+
+    if (!r)
+        return;
+
+    // apply color
+    if (color < GetElementsIn(stc_kirby_colors))
+        Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, stc_kirby_colors[color]);
+}
+
+void SelectPly_OnPlayerUpdate(int ply, int p_kind, int color)
+{
+    if (p_kind == PKIND_NONE)
+        SelectPly_OnPlayerLeave(ply);
+    else if (p_kind == PKIND_HMN)
+        SelectPly_OnPlayerJoin(ply);
+
+    SelectPly_UpdateModelColor(ply, color);
+}
+CODEPATCH_HOOKCREATE(0x80159f94, "mr 3, 29\n\t" "mr 4, 30\n\t" "mr 5, 31\n\t", SelectPly_OnPlayerUpdate, "", 0)
+
+void SelectPly_OnMinorExit()
+{
+    void (*Gm_Destroy3DLite)() = (void *)0x8000b884;
+    Gm_Destroy3DLite();
+
+    for (int i = 0; i < 4; i++)
+    {
+        GObj_Destroy(Ply_GetRiderGObj(i));
+        stc_playerdata[i].rider_gobj = 0;
+    }
+    
+}
+CODEPATCH_HOOKCREATE(0x8003b4b8, "", SelectPly_OnMinorExit, "", 0)
+
+//
+// void SelectPly_OnBoard2Update(int ply, JOBJ *board_jobj)
+// {
+//     board_jobj->rot.Y += 0.01;
+//     JObj_SetMtxDirtySub(board_jobj);
+// }
+// CODEPATCH_HOOKCREATE(0x8015a408, "mr 3, 29\n\t" "lwz 4, 0x10 (30)\n\t", SelectPly_OnBoard2Update, "", 0)
+
 
 void Rider_ShuffleColor(GOBJ *r)
 {
@@ -395,13 +447,17 @@ void Colors_InitColorShuffler()
 
     CODEPATCH_HOOKAPPLY(0x8003b2d0);
     
-    CODEPATCH_HOOKAPPLY(0x80032304);
-    CODEPATCH_HOOKAPPLY(0x80032f9c);
+    // CODEPATCH_HOOKAPPLY(0x80032304);
+    // CODEPATCH_HOOKAPPLY(0x80032f9c);
+    
+    // on player update
     CODEPATCH_HOOKAPPLY(0x80159f94);
     
+    // on minor exit
     CODEPATCH_HOOKAPPLY(0x8003b4b8);
     
     // null stage has gravity of -1
     CODEPATCH_REPLACEINSTRUCTION(0x800cebf4, 0xc0028ee8);
 
+    // CODEPATCH_HOOKAPPLY(0x8015a408);
 }

@@ -19,110 +19,10 @@
 extern KirbyColor g_kirby_colors_default[];
 extern int g_kirby_colors_default_num;
 
-static HSD_Archive *stc_ifall_morecolors;
-static HSD_TexAnim *stc_plicon_texanim;
+HSD_Archive *g_ifall_splitscreen_archive;
+JOBJSet **g_ScInfDamageP_scene_models;
+
 GXColor stc_cpu_ui_color = {153, 153, 153, 255};
-
-////////////
-// Common //
-////////////
-
-void Game_OverloadRdKirby(RiderKind rd_kind)
-{
-    // copies the original 8 kirby color textures from RdKirby.dat to our
-    // custom texanim in IfAllMoreColors, then modifies the RdKirby.dat's
-    // matanimjoint texanim pointers to point to our texanim.
-    //
-    // Note:
-    // I would rather not modify the matanimjoint data in RdKirby and instead
-    // take a similar approach as i did later with PlIcon, where we hook every
-    // bit of code that changes the texture and add the tobj anim directly to the
-    // live jobj. higher effort and more hooks but less destructive.
-
-    if (rd_kind != RDKIND_KIRBY)
-        return;
-
-    static struct RdKirbyOverload rdkirby_overload[] = {
-        {
-            .override_symbol = "KirbyModelBody_texanim",
-            .mat_indices_num = 6,
-            .mat_indices = {
-                0,
-                2,
-                4,
-                15,
-                17,
-                19,
-            },
-        },
-        {
-            .override_symbol = "KirbyModelFace_texanim",
-            .mat_indices_num = 9,
-            .mat_indices = {
-                1,
-                3,
-                5,
-                6,
-                9,
-                11,
-                16,
-                18,
-                20,
-            },
-        },
-        {
-            .override_symbol = "KirbyModelShoes_texanim",
-            .mat_indices_num = 3,
-            .mat_indices = {
-                12,
-                13,
-                14,
-            },
-        },
-    };
-
-    for (int i = 0; i < GetElementsIn(rdkirby_overload); i++)
-    {
-        // our data
-        HSD_TexAnim *texanim_custom = Archive_GetPublicAddress(stc_ifall_morecolors, rdkirby_overload[i].override_symbol);
-
-        if (!texanim_custom)
-        {
-            // OSReport("MoreColors: Warning symbol %s not found in IfAllMoreColors.dat\n", rdkirby_overload[i].override_symbol);
-            continue;
-        }
-
-        // each mat
-        for (int mat_idx = 0; mat_idx < rdkirby_overload[i].mat_indices_num; mat_idx++)
-        {
-            // get vanilla matanimdesc
-            MatAnimDesc *matanimdesc_vanilla = Matanimjoint_GetMatAnimDescByIndex((*stc_rdDataKirby)->model->matanimjointdesc,
-                                                                                  0,
-                                                                                  rdkirby_overload[i].mat_indices[mat_idx]);
-
-            // OSReport("%s matanimdesc #%d texanim: %p\n", rdkirby_overload[i].override_symbol, rdkirby_overload[i].mat_indices[mat_idx], matanimdesc_vanilla->texture_anim);
-
-            // ensure we haven't already overloaded
-            if (matanimdesc_vanilla->texture_anim != texanim_custom)
-            {
-                for (int j = 0; (j * 50) < texanim_custom->n_imagetbl; j++)
-                    memcpy(&texanim_custom->imagetbl[j * 50], &matanimdesc_vanilla->texture_anim->imagetbl[j * 8], sizeof(void *) * 8); // copy over vanilla image data pointers
-
-                for (int j = 0; (j * 50) < texanim_custom->n_tluttbl; j++)
-                    memcpy(&texanim_custom->tluttbl[j * 50], &matanimdesc_vanilla->texture_anim->tluttbl[j * 8], sizeof(void *) * 8); // copy over vanilla tlut
-
-                // copy next
-                texanim_custom->next = matanimdesc_vanilla->texture_anim->next;
-
-                // overload pointer in vanilla file to our texanim
-                matanimdesc_vanilla->texture_anim = texanim_custom;
-            }
-        }
-    }
-
-    return;
-}
-CODEPATCH_HOOKCREATE(0x8019061c, "rlwinm 3,31,30,0,31\n\t", Game_OverloadRdKirby, "", 0)
 
 //////////////////
 // Player Model //
@@ -147,72 +47,23 @@ void Machine_GetArrowColor(GOBJ *rider_gobj, GXColor *out)
 // HUD //
 /////////
 
-void Game_LoadAdditionalAssets()
+void HUD_LoadIfAllSplitscreen()
 {
-    stc_ifall_morecolors = 0;
-    stc_plicon_texanim = 0;
+    int ply_view_num = Gm_GetPlyViewNum();
 
-    // load our file
-    lbLoadArchive(&stc_ifall_morecolors, COLORTEX_FILENAME, &stc_plicon_texanim, "ScInfPlicon_texanim", 0);
+    u8 ply_num = 1;
+    if (ply_view_num == 2)
+        ply_num = 2;
+    else if (ply_view_num > 3)
+        ply_num = 4;
 
-    return;
+    char buf[32];
+    sprintf(buf, "IfAll1%dr.dat", ply_num);
+
+    Gm_LoadGameFile(&g_ifall_splitscreen_archive, buf);
+    g_ScInfDamageP_scene_models = Archive_GetPublicAddress(g_ifall_splitscreen_archive, "ScInfDamageP_scene_models");
 }
-CODEPATCH_HOOKCREATE(0x80014690, "", Game_LoadAdditionalAssets, "", 0)
-
-void Game_OverloadIfAll()
-{
-    static char *stc_ifall_symbols[] = {
-        "ScInfDamageP_scene_models",  // single player
-        "ScInfDamageP2_scene_models", // 2 player split screen
-        "ScInfDamageP4_scene_models", // 3 player split screen
-        "ScInfDamageP4_scene_models", // 4 player split screen
-    };
-
-    //
-    int view_num = Gm_GetPlyViewNum();
-    if (view_num <= 0)
-        return;
-
-    MatAnimDesc *matanimdesc_vanilla;
-    JOBJSet **jobjset;
-
-    // overload damage icon
-    char *this_symbol = stc_ifall_symbols[view_num - 1];                                                  //
-    HSD_Archive *ifall_archive = *Gm_GetIfAllScreenArchive();                                             //
-    jobjset = Archive_GetPublicAddress(ifall_archive, this_symbol);                                       //
-    matanimdesc_vanilla = Matanimjoint_GetMatAnimDescByIndex(jobjset[0]->matanimjoint[0], 2, 0);          // vanila data
-    HSD_TexAnim *texanim_custom = Archive_GetPublicAddress(stc_ifall_morecolors, "ScInfDamageP_texanim"); // our data
-    if (matanimdesc_vanilla->texture_anim != texanim_custom)                                              // only overload once
-    {
-        for (int j = 0; (j * 50) < texanim_custom->n_imagetbl; j++) // copy over vanilla image data pointers
-        {
-            // OSReport("DamageP: copying vanilla textures %d to %d\n", (j * 50), (j * 50) + 7);
-
-            memcpy(&texanim_custom->imagetbl[j * 50],
-                   &matanimdesc_vanilla->texture_anim->imagetbl[j * 8],
-                   sizeof(void *) * 8); //
-        }
-
-        matanimdesc_vanilla->texture_anim = texanim_custom; // overload pointer in vanilla file to our texanim
-    }
-
-    // copy vanilla plicons to custom file
-    ifall_archive = *Gm_GetIfAllCityArchive();                                                   //
-    jobjset = Archive_GetPublicAddress(ifall_archive, "ScInfPlicon_scene_models");               //
-    matanimdesc_vanilla = Matanimjoint_GetMatAnimDescByIndex(jobjset[0]->matanimjoint[0], 1, 0); // vanila data
-    HSD_TexAnim *texanim_vanilla = matanimdesc_vanilla->texture_anim;
-    memcpy(&stc_plicon_texanim->imagetbl[0],
-           &texanim_vanilla->imagetbl[0],
-           sizeof(void *) * 8);
-    memcpy(&stc_plicon_texanim->tluttbl[0],
-           &texanim_vanilla->tluttbl[0],
-           sizeof(void *) * 8);
-    stc_plicon_texanim->imagetbl[50] = texanim_vanilla->imagetbl[8]; // copy CPU image data
-    stc_plicon_texanim->tluttbl[50] = texanim_vanilla->tluttbl[8];   // copy CPU tult
-
-    return;
-}
-CODEPATCH_HOOKCREATE(0x80112d9c, "", Game_OverloadIfAll, "", 0)
+CODEPATCH_HOOKCREATE(0x80112cdc, "", HUD_LoadIfAllSplitscreen, "", 0)
 
 // void Game_ReplacePlIconAnim(GOBJ *g)
 // {
@@ -393,7 +244,6 @@ void Game_Init()
     // Machine Arrow
     CODEPATCH_REPLACEFUNC(0x80192720, Machine_GetArrowColor);
 
-    // // HUD
     // CODEPATCH_HOOKAPPLY(0x80014690);                        // Insert hook to load custom assets in game
     // CODEPATCH_HOOKAPPLY(0x80112d9c);                        // Insert hook to overload IfAll data
     // CODEPATCH_HOOKAPPLY(0x80120ffc);                        // insert hook to use custom Plicon matanim - init
@@ -403,6 +253,9 @@ void Game_Init()
     // CODEPATCH_REPLACEFUNC(0x80010fac, HUD_GetDamagePFrame); // new damage frame lookup
     // CODEPATCH_REPLACEINSTRUCTION(0x8012a700, 0x60000000);   // null original damage frame lookup
     
+    // HUD
+    Hoshi_AddPreloadGameFile("IfAll1cr.dat", PRELOADHEAPKIND_STAY);
+    CODEPATCH_HOOKAPPLY(0x80112cdc);                        // IfAll1Xr.dat load
     CODEPATCH_HOOKAPPLY(0x8012107c);                        // Plicon
     CODEPATCH_HOOKAPPLY(0x8011edd8);                        // HP bar
     CODEPATCH_HOOKAPPLY(0x8011dc70);                        // map icon

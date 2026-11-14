@@ -16,8 +16,8 @@
 #include "hoshi/func.h"
 #include "hoshi/settings.h"
 
-extern struct UIColor *stc_ui_colors;
-extern int stc_ui_colors_num;
+extern KirbyColor g_kirby_colors_default[];
+extern int g_kirby_colors_default_num;
 
 static HSD_Archive *stc_ifall_morecolors;
 static HSD_TexAnim *stc_plicon_texanim;
@@ -128,20 +128,19 @@ CODEPATCH_HOOKCREATE(0x8019061c, "rlwinm 3,31,30,0,31\n\t", Game_OverloadRdKirby
 // Player Model //
 //////////////////
 
-void KirbyModel_SetDefaultMaterialIndex(RiderData *rd)
+void KirbyModel_ApplyColors(RiderData *rd)
 {
-    static void (*RiderKirby_SetMaterialIndex)(RiderData *rd, int r4, int mat_idx) = (void *)0x80198d1c;
-
-    RiderKirby_SetMaterialIndex(rd, 0, Select_ColorToAnim(rd->color_idx));
+    Colors_ApplyToModel(rd->gobj->hsd_object, KIRBYMODEL_RDKIRBY, g_kirby_colors_default[rd->color_idx].model);
     return;
 }
-CODEPATCH_HOOKCREATE(0x801a5c60, "mr 3,31\n\t", KirbyModel_SetDefaultMaterialIndex, "", 0x801a5c80)
+CODEPATCH_HOOKCREATE(0x801a5d38, "mr 3,31\n\t", KirbyModel_ApplyColors, "", 0)
+CODEPATCH_HOOKCREATE(0x80198e28, "mr 3,27\n\t", KirbyModel_ApplyColors, "", 0)
 
 void Machine_GetArrowColor(GOBJ *rider_gobj, GXColor *out)
 {
     RiderData *rp = rider_gobj->userdata;
 
-    *out = stc_ui_colors[Select_ColorToAnim(rp->color_idx)].hud;
+    *out = g_kirby_colors_default[Select_ColorToAnim(rp->color_idx)].hud;
 }
 
 /////////
@@ -215,69 +214,78 @@ void Game_OverloadIfAll()
 }
 CODEPATCH_HOOKCREATE(0x80112d9c, "", Game_OverloadIfAll, "", 0)
 
-void Game_ReplacePlIconAnim(GOBJ *g)
+// void Game_ReplacePlIconAnim(GOBJ *g)
+// {
+//     HUDElementData *gp = g->userdata;
+//     Game3dData *gd = Gm_Get3dData();
+//     JOBJ *j = g->hsd_object;
+
+//     JOBJSet **set;
+//     int frame;
+//     RiderKind kind = Ply_GetRiderKind2(gp->plicon.ply);
+
+//     // get jobjset
+//     switch (kind)
+//     {
+//     case RDKIND_KIRBY:
+//     {
+//         set = gd->ScInfPliconKirby_scene_models;
+//         break;
+//     }
+//     case RDKIND_DEDEDE:
+//     {
+//         set = gd->ScInfPliconDedede_scene_models;
+//         break;
+//     }
+//     case RDKIND_METAKNIGHT:
+//     {
+//         set = gd->ScInfPliconMetaKnight_scene_models;
+//         break;
+//     }
+//     }
+
+//     // get frame
+//     if (Ply_CheckIfCPU(gp->plicon.ply))
+//         frame = 50;
+//     else
+//         frame = Select_ColorToAnim(Ply_GetColor(gp->plicon.ply));
+
+//     // add anim
+//     JObj_AddSetAnim(j, 0, set[0], frame, 0);
+
+//     // only expanding kirby's colors for now...
+//     if (kind == RDKIND_KIRBY)
+//     {
+//         // override tobjanim with our own
+//         TOBJ *t = JObj_GetDObjIndex(j, 1, 0)->mobj->tobj;
+//         TOBJ_AddAnim(t, stc_plicon_texanim);
+//     }
+
+//     // set frame
+//     JObj_SetFrameAndRate(j, frame, 0);
+
+//     return;
+// }
+// CODEPATCH_HOOKCREATE(0x80120ffc, "mr 3,30\n\t", Game_ReplacePlIconAnim, "", 0x80121074) // init
+// CODEPATCH_HOOKCREATE(0x801201e0, "mr 3,27\n\t", Game_ReplacePlIconAnim, "", 0x801202ac) // after hit
+
+void HUD_ApplyPliconColors(GOBJ *g)
 {
     HUDElementData *gp = g->userdata;
-    Game3dData *gd = Gm_Get3dData();
-    JOBJ *j = g->hsd_object;
-
-    JOBJSet **set;
-    int frame;
-    RiderKind kind = Ply_GetRiderKind2(gp->plicon.ply);
-
-    // get jobjset
-    switch (kind)
-    {
-    case RDKIND_KIRBY:
-    {
-        set = gd->ScInfPliconKirby_scene_models;
-        break;
-    }
-    case RDKIND_DEDEDE:
-    {
-        set = gd->ScInfPliconDedede_scene_models;
-        break;
-    }
-    case RDKIND_METAKNIGHT:
-    {
-        set = gd->ScInfPliconMetaKnight_scene_models;
-        break;
-    }
-    }
-
-    // get frame
-    if (Ply_CheckIfCPU(gp->plicon.ply))
-        frame = 50;
-    else
-        frame = Select_ColorToAnim(Ply_GetColor(gp->plicon.ply));
-
-    // add anim
-    JObj_AddSetAnim(j, 0, set[0], frame, 0);
-
-    // only expanding kirby's colors for now...
-    if (kind == RDKIND_KIRBY)
-    {
-        // override tobjanim with our own
-        TOBJ *t = JObj_GetDObjIndex(j, 1, 0)->mobj->tobj;
-        TOBJ_AddAnim(t, stc_plicon_texanim);
-    }
-
-    // set frame
-    JObj_SetFrameAndRate(j, frame, 0);
-
-    return;
+    int color_idx = Ply_GetColor(gp->plicon.ply);
+    Colors_ApplyToModel(g->hsd_object, KIRBYMODEL_PLICON, g_kirby_colors_default[color_idx].model);
 }
-CODEPATCH_HOOKCREATE(0x80120ffc, "mr 3,30\n\t", Game_ReplacePlIconAnim, "", 0x80121074) // init
-CODEPATCH_HOOKCREATE(0x801201e0, "mr 3,27\n\t", Game_ReplacePlIconAnim, "", 0x801202ac) // after hit
+CODEPATCH_HOOKCREATE(0x8012107c, "mr 3,30\n\t", HUD_ApplyPliconColors, "", 0) // init
+// CODEPATCH_HOOKCREATE(0, "mr 3,27\n\t", HUD_ApplyPliconColors, "", 0) // after hit
 
 void HUD_SetHPBarColor(HUDElementData *hd)
 {
     if (Ply_GetRiderKind2(hd->ply) != RDKIND_KIRBY)
         return;
 
-    Select_SetUIColor(hd->hp_bar.kirby_jobj, 0, 0, stc_ui_colors[Select_ColorToAnim(Ply_GetColor(hd->ply))].hud);
+    Select_SetUIColor(hd->hp_bar.kirby_jobj, 0, 0, g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(hd->ply))].hud);
 }
-CODEPATCH_HOOKCREATE(0x8011ee00, "mr 3,30\n\t", HUD_SetHPBarColor, "", 0)
+CODEPATCH_HOOKCREATE(0x8011edd8, "mr 3,30\n\t", HUD_SetHPBarColor, "", 0x8011ee00)
 
 void HUD_SetMapIconColor(int ply, JOBJ *j)
 {
@@ -286,7 +294,7 @@ void HUD_SetMapIconColor(int ply, JOBJ *j)
     if (Ply_CheckIfCPU(ply))
         color = stc_cpu_ui_color;
     else
-        color = stc_ui_colors[Select_ColorToAnim(Ply_GetColor(ply))].hud;
+        color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
 
     Select_SetUIColor(j, 0, 0, color);
 }
@@ -299,11 +307,11 @@ CODEPATCH_HOOKCREATE(0x8011dc70, "mr 3,31\n\t"
 
 void HUD_SetPlyNm2Color(JOBJ *j, int color_idx)
 {
-    struct UIColor *ui_color = &stc_ui_colors[color_idx];
+    KirbyColor *color = &g_kirby_colors_default[color_idx]; 
 
-    Select_SetUIColor(j, 1, 0, ui_color->hud);  // kirby face
-    Select_SetUIColor(j, 2, 0, ui_color->main); // numbers
-    Select_SetUIColor(j, 2, 1, ui_color->main); // numbers
+    Select_SetUIColor(j, 1, 0, color->hud);  // kirby face
+    Select_SetUIColor(j, 2, 0, color->hud); // numbers
+    Select_SetUIColor(j, 2, 1, color->hud); // numbers
 }
 CODEPATCH_HOOKCREATE(0x80126284, "lwz 3, 0x28 (29)\n\t"
                                  "mr 4,28\n\t",
@@ -316,7 +324,7 @@ void HUD_SetPlyNumColor(int ply, JOBJ *j)
     if (Ply_CheckIfCPU(ply))
         color = stc_cpu_ui_color;
     else
-        color = stc_ui_colors[Select_ColorToAnim(Ply_GetColor(ply))].hud;
+        color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
 
     Select_SetUIColor(j, 0, 0, color);
 }
@@ -331,7 +339,7 @@ void HUD_SetKirbyWalkColor(int ply, JOBJ *j)
     if (Ply_CheckIfCPU(ply))
         color = stc_cpu_ui_color;
     else
-        color = stc_ui_colors[Select_ColorToAnim(Ply_GetColor(ply))].hud;
+        color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
 
     Select_SetUIColor(j, 0, 1, color);
 }
@@ -371,32 +379,37 @@ void HUD_GetDamagePFrame(int attacker_ply, RiderKind victim_kind, int victim_col
 
 void Game_Init()
 {
+    // // Player Model
+    // Hoshi_AddPreloadGameFile(COLORTEX_FILENAME, PRELOADHEAPKIND_ALLM);
+    // CODEPATCH_HOOKAPPLY(0x801a5c60);                            // redirect
+    // CODEPATCH_HOOKAPPLY(0x8019061c);                            // Insert hook to overload RdKirby data
+    // CODEPATCH_REPLACEINSTRUCTION(0x801a6948, 0x38a00000 | 50);  // fire ability textures start
+    // CODEPATCH_REPLACEINSTRUCTION(0x801a7b70, 0x38a00000 | 100); // bird ability textures start
+
     // Player Model
-    CODEPATCH_HOOKAPPLY(0x801a5c60);                            // redirect
-    CODEPATCH_HOOKAPPLY(0x8019061c);                            // Insert hook to overload RdKirby data
-    CODEPATCH_REPLACEINSTRUCTION(0x801a6948, 0x38a00000 | 50);  // fire ability textures start
-    CODEPATCH_REPLACEINSTRUCTION(0x801a7b70, 0x38a00000 | 100); // bird ability textures start
+    CODEPATCH_HOOKAPPLY(0x801a5d38); // rider load
+    CODEPATCH_HOOKAPPLY(0x80198e28); // mid-game change
 
     // Machine Arrow
     CODEPATCH_REPLACEFUNC(0x80192720, Machine_GetArrowColor);
 
-    //  HUD
-    CODEPATCH_HOOKAPPLY(0x80014690); // Insert hook to load custom assets in game
-    CODEPATCH_HOOKAPPLY(0x80112d9c); // Insert hook to overload IfAll data
-    CODEPATCH_HOOKAPPLY(0x80120ffc); // insert hook to use custom Plicon matanim - init
-    CODEPATCH_HOOKAPPLY(0x801201e0); // insert hook to use custom Plicon matanim - after hit
-    // CODEPATCH_REPLACEINSTRUCTION(0x8012101c, 0x3b600000 | 50); // Plicon stride (cpu starts at 50)
-    // CODEPATCH_REPLACEINSTRUCTION(0x80120200, 0x3be00000 | 50); // Plicon stride (cpu starts at 50)
-    CODEPATCH_REPLACEFUNC(0x80010fac, HUD_GetDamagePFrame); // new damage frame lookup
-    CODEPATCH_REPLACEINSTRUCTION(0x8012a700, 0x60000000);   // null original damage frame lookup
-    CODEPATCH_HOOKAPPLY(0x8011ee00);                        // HP bar
+    // // HUD
+    // CODEPATCH_HOOKAPPLY(0x80014690);                        // Insert hook to load custom assets in game
+    // CODEPATCH_HOOKAPPLY(0x80112d9c);                        // Insert hook to overload IfAll data
+    // CODEPATCH_HOOKAPPLY(0x80120ffc);                        // insert hook to use custom Plicon matanim - init
+    // CODEPATCH_HOOKAPPLY(0x801201e0);                        // insert hook to use custom Plicon matanim - after hit
+    // // CODEPATCH_REPLACEINSTRUCTION(0x8012101c, 0x3b600000 | 50); // Plicon stride (cpu starts at 50)
+    // // CODEPATCH_REPLACEINSTRUCTION(0x80120200, 0x3be00000 | 50); // Plicon stride (cpu starts at 50)
+    // CODEPATCH_REPLACEFUNC(0x80010fac, HUD_GetDamagePFrame); // new damage frame lookup
+    // CODEPATCH_REPLACEINSTRUCTION(0x8012a700, 0x60000000);   // null original damage frame lookup
+    
+    CODEPATCH_HOOKAPPLY(0x8012107c);                        // Plicon
+    CODEPATCH_HOOKAPPLY(0x8011edd8);                        // HP bar
     CODEPATCH_HOOKAPPLY(0x8011dc70);                        // map icon
     CODEPATCH_HOOKAPPLY(0x8011e13c);                        // map icon
     CODEPATCH_HOOKAPPLY(0x80126284);                        // PlyNm2
     CODEPATCH_HOOKAPPLY(0x8011fe90);                        // PlyNum
     CODEPATCH_HOOKAPPLY(0x80124670);                        // KirbyWalk
-
-    Hoshi_AddPreloadGameFile(COLORTEX_FILENAME, PRELOADHEAPKIND_ALLM);
 
     // HUD/
     /*

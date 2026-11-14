@@ -8,27 +8,8 @@
 
 #define COLORTEX_FILENAME      "RdKirbyMore"
 
-typedef struct UIColor
-{
-    GXColor main;
-    GXColor dark;
-    GXColor bright;
-    GXColor hud;
-} UIColor;
-
-typedef struct RdKirbyColors
-{
-    int num;
-    UIColor *colors;
-} RdKirbyColors;
-
-typedef struct ElementColorDesc
-{
-    s16 joint_idx;
-    s16 dobj_idx;
-    GXColor *col;
-} ElementColorDesc;
-
+#define DARK_THRESHOLD   0.2
+#define BRIGHT_THRESHOLD 0.67
 typedef enum TEVColorKind
 {
     TEVCOLOR_NONE,
@@ -51,6 +32,51 @@ typedef enum KirbyModelKind
     KIRBYMODEL_NUM,
 } KirbyModelKind;
 
+typedef enum ColorBrightKind
+{
+    BRIGHTKIND_LIGHT,
+    BRIGHTKIND_DARK,
+} ColorBrightKind;
+
+typedef struct UIColor
+{
+    GXColor main;
+    GXColor dark;
+    GXColor bright;
+    GXColor hud;
+} UIColor;
+
+typedef struct KirbyColor
+{
+    char *name;
+    ColorBrightKind bright_kind;
+    GXColor model[KIRBYPART_NUM];
+    GXColor contrast_a;
+    GXColor contrast_b;
+    GXColor hud;
+} KirbyColor;
+
+typedef struct RdKirbyColors
+{
+    int num;
+    UIColor *colors;
+} RdKirbyColors;
+
+typedef struct ElementColorDesc
+{
+    s16 joint_idx;
+    s16 dobj_idx;
+    GXColor *col;
+} ElementColorDesc;
+
+typedef struct BrightnessFactorDesc
+{
+    ColorBrightKind bright_kind;
+    float brightness;
+    float factor_a;
+    float factor_b;
+} BrightnessFactorDesc;
+
 typedef struct KirbyMaterialPath
 {
     u8 jobj_idx;
@@ -71,6 +97,13 @@ typedef struct KirbyMaterialLookup
     u8 num;
     KirbyTextureDesc *descs;
 } KirbyMaterialLookup;
+
+float RGB_GetBrightness(GXColor color);
+GXColor RGB_Scale(GXColor color, float factor);
+GXColor RGB_GetContrastColor(GXColor color);
+ColorBrightKind RGB_GetContrastColors(GXColor in, GXColor *out_a, GXColor *out_b);
+
+ColorBrightKind contrasting_colors(GXColor in, GXColor *out1, GXColor *out2);
 
 void Select_SetUIColor(JOBJ *j, int joint_idx, int dobj_idx, GXColor color);
 int Select_ColorToAnim(int color_idx);

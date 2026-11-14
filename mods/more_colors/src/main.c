@@ -1,14 +1,14 @@
 #include "hoshi/mod.h"
 
 #include "colors.h"
-#include "shuffle.h"
+#include "select_ply.h"
+
 
 // Callbacks
 void OnBoot()
 {
-    // Colors_Init();
-    Colors_InitColorShuffler();
-
+    Colors_Init();
+    SelectPly_InitModelView();
     return;
 }
 
@@ -24,7 +24,6 @@ void OnSceneChange()
 
 void On3DLoadEnd()
 {
-    Colors_CreateColorShuffler();
     return;
 }
 

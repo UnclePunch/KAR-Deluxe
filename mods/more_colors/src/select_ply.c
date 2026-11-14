@@ -16,60 +16,18 @@
 #include "menus.h"
 #include "ingame.h"
 #include "code_patch/code_patch.h"
+#include "text_joint/text_joint.h"
 
-#include "shuffle.h"
+#include "select_ply.h"
 
-static GXColor stc_kirby_colors[][3] = {
-    // pink
-    {
-        {255, 170, 189, 255},   // body
-        {249, 121, 175, 255},   // cheek
-        {251, 30, 0, 255},   // shoes
-    },
-    // yellow
-    {
-        {255, 235, 82, 255},   // body
-        {255, 159, 82, 255},   // cheek
-        {255, 152, 5, 255},   // shoes
-    },
-    // blue
-    {
-        {90, 201, 255, 255},   // body
-        {74, 121, 255, 255},   // cheek
-        {5, 91, 255, 255},   // shoes
-    },
-    // green
-    {
-        {169, 249, 127, 255},   // body
-        {31, 174, 23, 255},   // cheek
-        {0, 182, 36, 255},   // shoes
-    },
-    // white
-    {
-        {255, 255, 255, 255},   // body
-        {247, 208, 206, 255},   // cheek
-        {84, 86, 84, 255},   // shoes
-    },
-    // purple
-    {
-        {226, 95, 255, 255},   // body
-        {198, 40, 206, 255},   // cheek
-        {115, 0, 145, 255},   // shoes
-    },
-    // brown
-    {
-        {93, 60, 35, 255},   // body
-        {129, 79, 38, 255},   // cheek
-        {162, 110, 66, 255},   // shoes
-    },
-    // red
-    {
-        {255, 42, 53, 255},   // body
-        {186, 6, 10, 255},   // cheek
-        {103, 6, 0, 255},   // shoes
-    },
-};
+#include "wide/wide.h"
 
+// extern
+extern KirbyColor g_ply_kirby_colors[4];
+extern KirbyColor g_kirby_colors_default[];
+extern int g_kirby_colors_default_num;
+
+// player preview cobj and lights descs
 static COBJDesc g_rider_cobj_desc = (COBJDesc){
     .class_name = 0,
     .flags = 0,
@@ -121,25 +79,87 @@ static LightGroup *g_rider_lobj_group_arr[] = {
 };
 
 // kirby state replacement functions
-void Rider_WaitAnimCustom(RiderData *rd)
+void Rider_CustomWaitAnim(RiderData *rd)
+{
+    if (!Rider_IsAnimEnded(rd))
+        return;
+    
+    int was_hidden = rd->is_hidden;
+
+    // not doing any wait variants, enter the original one each time
+    Rider_CustomWaitEnter(rd);
+    rd->is_hidden = was_hidden;
+}
+void Rider_CustomWaitEnter(RiderData *rd)
+{
+    Rider_StateChange(rd, 113, RD_MSTATUS_WK_WAIT1, 0, 0.0f, 1.0f, 0.0f);
+    rd->cb.anim = Rider_CustomWaitAnim;
+    rd->cb.iasa = 0;
+    rd->cb.phys = 0;
+    rd->cb.coll = 0;
+    rd->is_no_jostle = 1;
+}
+void Rider_SelectWaitAnim(RiderData *rd)
 {
     if (!Rider_IsAnimEnded(rd))
         return;
 
-    int was_hidden = rd->is_hidden;
-
-    // not doing any wait variants, enter the original one each time
-    Rider_StateChange(rd, 113, 488, 0, 0, 0.0f, 1.0f, 0.0f);
-
-    rd->cb.anim = Rider_WaitAnimCustom;
+    // loop back to wait anim
+    Rider_SelectWaitEnter(rd);
+}
+void Rider_SelectWaitEnter(RiderData *rd)
+{
+    Rider_StateChange(rd, 0, 1, 0, 0.0f, 1.0f, 0.0f);
+    rd->cb.anim = Rider_SelectWaitAnim;
     rd->cb.iasa = 0;
     rd->cb.phys = 0;
     rd->cb.coll = 0;
-
-    rd->is_hidden = was_hidden;
+    rd->is_no_jostle = 1;
+}
+void Rider_SelectEntryAnim(RiderData *rd)
+{
+    if (!Rider_IsAnimEnded(rd))
+        return;
+    
+    // transition to wait anim
+    Rider_SelectWaitEnter(rd);
+}
+void Rider_SelectEntryEnter(RiderData *rd)
+{
+    Rider_StateChange(rd, 0, 0, 0, 0.0f, 1.0f, 0.0f);
+    rd->cb.anim = Rider_SelectEntryAnim;
+    rd->cb.iasa = 0;
+    rd->cb.phys = 0;
+    rd->cb.coll = 0;
+    rd->is_no_jostle = 1;
 }
 
 // custom player select screen functions
+void SelectPlyText_Think(GOBJ *g)
+{
+    SelectPlyTextData *gp = g->userdata;
+    CitySelectBoardData *md = stc_scene_menu_common->city_select.board_gobj->userdata;
+    
+    static Vec2 text_offset = (Vec2){-7.2, 0.8};
+    JObj_GetChildPosition(md->ply[gp->ply].active_j, 5, &gp->t->trans);
+    gp->t->trans.X += text_offset.X;
+    gp->t->trans.Y += text_offset.Y;
+    gp->t->trans.Y *= -1;
+
+    int color_idx = md->ply[gp->ply].color_idx;
+    KirbyColor *color = &g_kirby_colors_default[color_idx];
+    Text_SetText(gp->t, 0, color->name);
+    Text_SetColor(gp->t, 0, &color->contrast_a);
+
+    gp->t->hidden = (md->ply[gp->ply].p_kind != PKIND_HMN) ? 1 : 0;
+
+    OSReport("ply %d text at pos %.2f %.2f\n", gp->ply, gp->t->trans.X, gp->t->trans.Y);
+}
+void SelectPlyText_Free(SelectPlyTextData *gp)
+{
+    Text_Destroy(gp->t);
+    HSD_Free(gp);
+}
 void SelectPly_OnPlayerJoin(int ply)
 {
     GOBJ *r = Ply_GetRiderGObj(ply);
@@ -151,11 +171,16 @@ void SelectPly_OnPlayerJoin(int ply)
 
     // get joint we want to place the rider at
     Vec3 board_joint_pos, ply_pos;    
-    JObj_GetChildPosition(md->city_select.board_gobj->hsd_object, 1 + ((ply * 7) + 6), &board_joint_pos);
+    CitySelect_GetPlyElementPosition(ply, 13, &board_joint_pos);
+    // JObj_GetChildPosition(md->city_select.board_gobj->hsd_object, 1 + ((ply * 7) + 6), &board_joint_pos);
     // OSReport("ply %d board_pos %.2f, %.2f\n", ply, board_joint_pos.X, board_joint_pos.Y);
 
     // project board position to ortho cam pos
     COBJ_ProjectPoint(md->cam_gobj->hsd_object, &board_joint_pos, &ply_pos, 0);
+
+    // adjust the projected point because we center our camera at 0,0 instead 320,240
+    float aspect_mult = (g_wide_export) ? g_wide_export->Wide_GetAspectMult() : 1;
+    ply_pos.X = (ply_pos.X - ((640.f * aspect_mult) / 2.f));
     ply_pos.Y = -(ply_pos.Y - (480.f / 2.f));
     // OSReport("ply %d board_ortho_pos %.2f, %.2f\n", ply, ply_pos.X, ply_pos.Y);
 
@@ -166,8 +191,8 @@ void SelectPly_OnPlayerJoin(int ply)
     // adjust X offset per ply
     float x_mult = (ply < 2) ? 1 : -1;
 
-    ply_pos.X += x_mult * 0.4;
-    ply_pos.Y += -0.8;
+    ply_pos.X += x_mult * 1.1;
+    ply_pos.Y += -1.1;
     rd->pos = ply_pos;
     // OSReport("ply %d pos (%p) %.2f, %.2f\n", ply, &rd->pos, rd->pos.X, rd->pos.Y);
 
@@ -177,6 +202,9 @@ void SelectPly_OnPlayerJoin(int ply)
                                     &(Vec3){0, 1, 0});
 
     rd->is_hidden = 0;
+
+    // Rider_SelectEntryEnter(rd);
+
 }
 void SelectPly_OnPlayerLeave(int ply)
 {
@@ -186,9 +214,11 @@ void SelectPly_OnPlayerLeave(int ply)
 
     RiderData *rd = r->userdata;
 
+    // Rider_InactiveEnter(rd);
+
     rd->is_hidden = 1;
 }
-void SelectPly_CreateShuffle()
+void SelectPly_CreateModelView()
 {
     void (*Effect_Init)() = (void *)0x80233908;
     void (*Gm_Init3DLite)() = (void *)0x8000b82c;
@@ -209,9 +239,7 @@ void SelectPly_CreateShuffle()
                                                         (1 << GAMEGX_PTCL1) |
                                                         (1 << GAMEGX_PTCL2),
                                                         6);
-
     // create lights
-    bp();
     GOBJ *light_gobj = GOBJ_EZCreator(1, 1, 0, 
                                         0, 0, 
                                         HSD_OBJKIND_LOBJ, &g_rider_lobj_group_arr,
@@ -228,6 +256,17 @@ void SelectPly_CreateShuffle()
     Gm_Init3DLite();
     // Effect_Init();
 
+    // // ensure RdKirby is loaded
+    // lbLoadArchive(0, "RdKirby.dat", stc_rdDataKirby, "rdDataKirby", 0);
+
+    // // load custom set of animations
+    // lbLoadArchive(0, "RdKirbyMotionSelect.dat", &stc_rdDataKirby[0]->anim[0].rdMotion, "rdMotionKirbySelect", 0);
+    
+    // create text canvas
+    int canvas_idx;
+    if (PLYSEL_DISPLAYCOLORNAME)
+        canvas_idx = Text_CreateCanvas(0, -1, 41, 17, 0, 2, 63, -1);
+        
     // create riders
     for (int ply = 0; ply < 4; ply++)
     {  
@@ -254,14 +293,34 @@ void SelectPly_CreateShuffle()
         PlayerData *pd = &stc_playerdata[ply];
         pd->rider_gobj = r;
 
-        Rider_StateChange(rd, 113, 488, 0, 0, 0.0f, 1.0f, 0.0f);
-        rd->cb.anim = Rider_WaitAnimCustom;
-        rd->cb.iasa = 0;
-        rd->cb.phys = 0;
-        rd->cb.coll = 0;
-        rd->is_no_jostle = 1;
-
+        Rider_CustomWaitEnter(rd);
         SelectPly_OnPlayerLeave(ply);
+
+        if (PLYSEL_DISPLAYCOLORNAME)
+        {
+            // create color text updater
+            GOBJ *plytext_g = GOBJ_EZCreator(0, 0, 0, 
+                                    sizeof(SelectPlyTextData), SelectPlyText_Free,
+                                    HSD_OBJKIND_NONE, 0, 
+                                    SelectPlyText_Think, 4,
+                                    0, 0, 0);
+            SelectPlyTextData *plytext_data = plytext_g->userdata;
+
+            // throw some text on joint 5
+            float scale = 1.2;
+            Text *t = Text_CreateText(0, canvas_idx);
+            t->trans = (Vec3){0, 0, 0};
+            t->viewport_scale = (Vec2){0.05 * scale, 0.05 * scale};
+            t->align = TEXTALIGN_LEFT;
+            t->kerning = 1;
+            t->use_aspect = 1;
+            t->aspect = (Vec2){185, 30};
+            Text_AddSubtext(t, 0, 0, "hello world");
+
+            plytext_data->ply = ply;
+            plytext_data->t = t;
+        }
+
     }
 
 }
@@ -272,7 +331,7 @@ void SelectPly_CreateShuffle()
 
 void SelectPly_OnMinorLoadStart()
 {
-    SelectPly_CreateShuffle();
+    SelectPly_CreateModelView();
 }
 CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
 
@@ -291,25 +350,37 @@ void SelectPly_ShuffleInputCheck()
             if (down & PAD_BUTTON_A)
             {
                 // generate random colors for body, face, and shoes
-                GXColor rand_colors[KIRBYPART_NUM];
+                KirbyColor kirby_colors;
                 for (int i = 0; i < KIRBYPART_NUM; i++)
                 {
-                    rand_colors[i].r = HSD_Randi(256);
-                    rand_colors[i].g = HSD_Randi(256);
-                    rand_colors[i].b = HSD_Randi(256);
-                    rand_colors[i].a = 255;
+                    kirby_colors.model[i].r = HSD_Randi(256);
+                    kirby_colors.model[i].g = HSD_Randi(256);
+                    kirby_colors.model[i].b = HSD_Randi(256);
+                    kirby_colors.model[i].a = 255;
 
-                    static char *part_names[] = {
-                        "body",
-                        "face",
-                        "shoes",
-                    };
+                    // static char *part_names[] = {
+                    //     "body",
+                    //     "face",
+                    //     "shoes",
+                    // };
 
                     // OSReport("Generated %s color: (%d, %d, %d, %d)\n", part_names[i], rand_colors[i].r, rand_colors[i].g, rand_colors[i].b, rand_colors[i].a);
                 }
+
+                // generate contrasting colors of the main body
+                kirby_colors.bright_kind = RGB_GetContrastColors(kirby_colors.model[KIRBYPART_BODY], 
+                                                                &kirby_colors.contrast_a, 
+                                                                &kirby_colors.contrast_b);
             
+                // copy to global struct so other data can reference our colors
+                memcpy(&g_ply_kirby_colors[ply], &kirby_colors, sizeof(kirby_colors));
+
+                // apply to model
                 GOBJ *r = Ply_GetRiderGObj(ply);
-                Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, rand_colors);
+                Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, kirby_colors.model);
+
+                // apply to ply select model
+                CitySelect_UpdatePlayerBoard(ply, PKIND_HMN, 0);
 
                 // play sound effect
                 SFX_Play(FGMMENU_CS_KETTEI); 
@@ -327,20 +398,21 @@ void SelectPly_UpdateModelColor(int ply, int color)
         return;
 
     // apply color
-    if (color < GetElementsIn(stc_kirby_colors))
-        Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, stc_kirby_colors[color]);
+    if (color < g_kirby_colors_default_num)
+        Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, g_kirby_colors_default[color].model);
 }
 
-void SelectPly_OnPlayerUpdate(int ply, int p_kind, int color)
+void SelectPly_UpdatePlyModel(int ply, int prev_p_kind, int p_kind, int color)
 {
-    if (p_kind == PKIND_NONE)
+    if (prev_p_kind != PKIND_NONE && p_kind == PKIND_NONE)
         SelectPly_OnPlayerLeave(ply);
-    else if (p_kind == PKIND_HMN)
+    else if (prev_p_kind == PKIND_NONE && p_kind != PKIND_NONE)
         SelectPly_OnPlayerJoin(ply);
 
-    SelectPly_UpdateModelColor(ply, color);
+    // if showing, update their color
+    if (p_kind != PKIND_NONE)
+        SelectPly_UpdateModelColor(ply, color);
 }
-CODEPATCH_HOOKCREATE(0x80159f94, "mr 3, 29\n\t" "mr 4, 30\n\t" "mr 5, 31\n\t", SelectPly_OnPlayerUpdate, "", 0)
 
 void SelectPly_OnMinorExit()
 {
@@ -356,92 +428,17 @@ void SelectPly_OnMinorExit()
 }
 CODEPATCH_HOOKCREATE(0x8003b4b8, "", SelectPly_OnMinorExit, "", 0)
 
-//
-// void SelectPly_OnBoard2Update(int ply, JOBJ *board_jobj)
-// {
-//     board_jobj->rot.Y += 0.01;
-//     JObj_SetMtxDirtySub(board_jobj);
-// }
-// CODEPATCH_HOOKCREATE(0x8015a408, "mr 3, 29\n\t" "lwz 4, 0x10 (30)\n\t", SelectPly_OnBoard2Update, "", 0)
-
-
-void Rider_ShuffleColor(GOBJ *r)
+void SelectPlyCity_UpdatePlayerFromSettings(int ply)
 {
-    RiderData *rd = r->userdata;
-    if (rd->input.down & PAD_TRIGGER_Z)
-    {
-        // generate random colors for body, face, and shoes
-        GXColor rand_colors[KIRBYPART_NUM];
-        for (int i = 0; i < KIRBYPART_NUM; i++)
-        {
-            rand_colors[i].r = HSD_Randi(256);
-            rand_colors[i].g = HSD_Randi(256);
-            rand_colors[i].b = HSD_Randi(256);
-            rand_colors[i].a = 255;
+    CitySelectBoardData *md = stc_scene_menu_common->city_select.board_gobj->userdata;
 
-            static char *part_names[] = {
-                "body",
-                "face",
-                "shoes",
-            };
-
-            OSReport("Generated %s color: (%d, %d, %d, %d)\n", part_names[i], rand_colors[i].r, rand_colors[i].g, rand_colors[i].b, rand_colors[i].a);
-        }
-
-        // apply the colors to the rider's kirby model
-        Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, rand_colors);
-
-        // apply the colors to the plicons and plynums
-        Game3dData *g3d = Gm_Get3dData();
-        for (int i = 0; i < sizeof(g3d->plicon_gobj) / sizeof(g3d->plicon_gobj[0]); i++)
-        {
-            // if this is my HUD, i dont need to make any changes
-            if (i == rd->ply)
-                continue;
-
-            // ensure my plicon exists
-            GOBJ *plicon_gobj = g3d->plicon_gobj[i][rd->ply];
-            if (plicon_gobj)
-                Colors_ApplyToModel(plicon_gobj->hsd_object, KIRBYMODEL_PLICON, rand_colors);
-
-
-            // ensure my plynum exists
-            GOBJ *plynum_gobj = g3d->plynum_gobj[i][rd->ply];
-            if (plynum_gobj)
-            {
-                JOBJ *j = plynum_gobj->hsd_object;
-                Select_SetUIColor(j, 0, 0, rand_colors[KIRBYPART_BODY]);
-            }
-
-            // ensure my plynum2 exists
-            GOBJ *plynm2_gobj = g3d->plynm2_gobj[rd->ply];
-            if (plynm2_gobj)
-            {
-                JOBJ *j = plynm2_gobj->hsd_object;
-                Select_SetUIColor(j, 1, 0, rand_colors[KIRBYPART_BODY]); // kirby face
-                Select_SetUIColor(j, 2, 0, rand_colors[KIRBYPART_BODY]); // numbers
-                Select_SetUIColor(j, 2, 1, rand_colors[KIRBYPART_BODY]); // numbers
-            }
-        }
-
-        // play sound effect
-        SFX_Play(FGMMENU_CS_KETTEI); 
-    }
+    // setting prev p_kind to PKIND_NONE so SelectPly_UpdatePlyModel detects a join
+    md->ply[ply].p_kind = PKIND_NONE;
 }
-void Colors_CreateColorShuffler()
-{
-    // for each rider, add a gobj proc that will shuffle their colors when Z is pressed
-    for (int i = 0; i < 4; i++)
-    {
-        GOBJ *ply_gobj = Ply_GetRiderGObj(i);
-        if (!ply_gobj)
-            continue;
-        
-        GObj_AddProc(ply_gobj, Rider_ShuffleColor, RDPRI_INPUT + 1);
-    }
-}
+CODEPATCH_HOOKCREATE(0x80039754, "mr 3,26\n\t", SelectPlyCity_UpdatePlayerFromSettings, "", 0)
 
-void Colors_InitColorShuffler()
+
+void SelectPly_InitModelView()
 {
     CODEPATCH_HOOKAPPLY(0x80037aa4);
 
@@ -450,12 +447,16 @@ void Colors_InitColorShuffler()
     // CODEPATCH_HOOKAPPLY(0x80032304);
     // CODEPATCH_HOOKAPPLY(0x80032f9c);
     
-    // on player update
-    CODEPATCH_HOOKAPPLY(0x80159f94);
+    // // on player update
+    // CODEPATCH_HOOKAPPLY(0x80159f24);
+    // CODEPATCH_HOOKAPPLY(0x80159f94);
     
     // on minor exit
     CODEPATCH_HOOKAPPLY(0x8003b4b8);
     
+    // city select return from settings
+    CODEPATCH_HOOKAPPLY(0x80039754);
+
     // null stage has gravity of -1
     CODEPATCH_REPLACEINSTRUCTION(0x800cebf4, 0xc0028ee8);
 

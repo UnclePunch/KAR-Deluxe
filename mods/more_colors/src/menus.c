@@ -15,8 +15,8 @@
 
 #include "hoshi/settings.h"
 
-extern struct UIColor *stc_ui_colors;
-extern int stc_ui_colors_num;
+extern KirbyColor g_kirby_colors_default[];
+extern int g_kirby_colors_default_num;
 
 void Kicon_CopyTextures(MatAnimDesc *src_matanimdesc, HSD_Archive *ifall_archive)
 {
@@ -38,14 +38,14 @@ void Kicon_CopyTextures(MatAnimDesc *src_matanimdesc, HSD_Archive *ifall_archive
 }
 void Board_SetColors(int color_idx, JOBJ *border_j, JOBJ *score_j, JOBJ *plynum_j)
 {
-    struct UIColor *ui_color = &stc_ui_colors[color_idx];
+    KirbyColor *color = &g_kirby_colors_default[color_idx];
 
-    Select_SetUIColor(border_j, 0, 1, ui_color->main);   // main
-    Select_SetUIColor(border_j, 0, 2, ui_color->dark);   // dark
-    Select_SetUIColor(plynum_j, 0, 0, ui_color->bright); // PX
-    Select_SetUIColor(plynum_j, 0, 1, ui_color->main);   // hmn icon
-    Select_SetUIColor(score_j, 0, 0, ui_color->bright);  // fill
-    Select_SetUIColor(score_j, 0, 1, ui_color->dark);    // border
+    Select_SetUIColor(border_j, 0, 1, color->model[KIRBYPART_BODY]);   // main
+    Select_SetUIColor(border_j, 0, 2, color->contrast_a);   // dark
+    Select_SetUIColor(plynum_j, 0, 0, color->contrast_b); // PX
+    Select_SetUIColor(plynum_j, 0, 1, color->model[KIRBYPART_BODY]);   // hmn icon
+    Select_SetUIColor(score_j, 0, 0, color->contrast_b);  // fill
+    Select_SetUIColor(score_j, 0, 1, color->contrast_a);    // border
 }
 
 // Air Ride Results Screen
@@ -60,26 +60,26 @@ void AirRideResults_OverloadKicon()
 CODEPATCH_HOOKCREATE(0x801662d8, "", AirRideResults_OverloadKicon, "", 0)
 void AirRideResults_SetPlyNumColor(JOBJ *j, int color_idx)
 {
-    struct UIColor *ui_color = &stc_ui_colors[color_idx];
+    KirbyColor *color = &g_kirby_colors_default[color_idx];
 
-    Select_SetUIColor(j, 1, 0, ui_color->main); // numbers
-    Select_SetUIColor(j, 1, 1, ui_color->main); // numbers
-    Select_SetUIColor(j, 1, 2, ui_color->main); // hmn icon
+    Select_SetUIColor(j, 1, 0,  color->model[KIRBYPART_BODY]); // numbers
+    Select_SetUIColor(j, 1, 1,  color->model[KIRBYPART_BODY]); // numbers
+    Select_SetUIColor(j, 1, 2,  color->model[KIRBYPART_BODY]); // hmn icon
 }
 CODEPATCH_HOOKCREATE(0x801653a4, "mr 3,29\n\t"
                                  "mr 4,28\n\t",
                      AirRideResults_SetPlyNumColor, "", 0)
 void AirRideResults_SetBoardColor(JOBJ *j, int color_idx)
 {
-    struct UIColor *ui_color = &stc_ui_colors[color_idx];
+    KirbyColor *color = &g_kirby_colors_default[color_idx];
 
-    Select_SetUIColor(j, 0, 1, ui_color->main); //
+    Select_SetUIColor(j, 0, 1, color->model[KIRBYPART_BODY]); //
 }
 void AirRideResults_SetAllRankColor(JOBJ *j, int color_idx)
 {
-    struct UIColor *ui_color = &stc_ui_colors[color_idx];
+    KirbyColor *color = &g_kirby_colors_default[color_idx];
 
-    Select_SetUIColor(j, 0, 0, ui_color->main); //
+    Select_SetUIColor(j, 0, 0, color->model[KIRBYPART_BODY]); //
 }
 
 // City Results Screen
@@ -130,10 +130,10 @@ CODEPATCH_HOOKCREATE(0x801759b8, "li 3,120\n\t"
                      "", 0)
 void CityResults_SetAllRankColor(JOBJ *j, int color_idx)
 {
-    struct UIColor *ui_color = &stc_ui_colors[color_idx];
+    KirbyColor *color = &g_kirby_colors_default[color_idx];
 
-    Select_SetUIColor(j, 0, 1, ui_color->main); // background
-    Select_SetUIColor(j, 0, 2, ui_color->dark); // plynum
+    Select_SetUIColor(j, 0, 1, color->model[KIRBYPART_BODY]);   // background
+    Select_SetUIColor(j, 0, 2, color->contrast_a);              // plynum
 }
 // MnBestrap
 void Bestrap_OverloadKicon()
@@ -160,11 +160,11 @@ CODEPATCH_HOOKCREATE(0x8016426c, "", Stadium_OverloadKicon, "", 0)
 // MnRadar
 void MnRadar_SetPlyNmColor(JOBJ *j, int color_idx)
 {
-    struct UIColor *ui_color = &stc_ui_colors[color_idx];
+    KirbyColor *color = &g_kirby_colors_default[color_idx];
 
-    Select_SetUIColor(j, 1, 0, ui_color->hud);  // kirby face
-    Select_SetUIColor(j, 1, 2, ui_color->main); // numbers
-    Select_SetUIColor(j, 1, 3, ui_color->main); // numbers
+    Select_SetUIColor(j, 1, 0, color->model[KIRBYPART_BODY]);  // kirby face
+    Select_SetUIColor(j, 1, 2, color->model[KIRBYPART_BODY]); // numbers
+    Select_SetUIColor(j, 1, 3, color->model[KIRBYPART_BODY]); // numbers
 }
 CODEPATCH_HOOKCREATE(0x8016087c, "mr 3,28\n\t"
                                  "mr 4,27\n\t",
@@ -189,6 +189,6 @@ void Menus_Init()
     //
 
     // Kicon stride
-    CODEPATCH_REPLACEINSTRUCTION(0x80166348, 0x1c830000 | stc_ui_colors_num); // air ride select
-    CODEPATCH_REPLACEINSTRUCTION(0x801664f8, 0x1c000000 | stc_ui_colors_num); // air ride select
+    // CODEPATCH_REPLACEINSTRUCTION(0x80166348, 0x1c830000 | stc_ui_colors_num); // air ride select
+    // CODEPATCH_REPLACEINSTRUCTION(0x801664f8, 0x1c000000 | stc_ui_colors_num); // air ride select
 }

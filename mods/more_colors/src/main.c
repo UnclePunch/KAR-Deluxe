@@ -46,6 +46,10 @@ ModCredit *mod_credits[] = {
         .role = "UI Adjustments",
         .names = (char *[]){ "TacoTikiTaco", NULL },
     },
+    &(ModCredit) {
+        .role = "Player Select Animation",
+        .names = (char *[]){ "heynow", NULL },
+    },
     NULL,
 };
 

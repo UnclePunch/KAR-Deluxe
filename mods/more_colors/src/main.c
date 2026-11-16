@@ -46,7 +46,6 @@ ModCredit *mod_credits[] = {
 };
 
 ModDesc mod_desc = {
-    .name = "More Colors",
     .name = "Kirby Color Expansion",
     .author = "UnclePunch",
     .version.major = 1,

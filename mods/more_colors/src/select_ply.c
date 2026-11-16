@@ -92,25 +92,8 @@ void Rider_CustomWaitAnim(RiderData *rd)
 }
 void Rider_CustomWaitEnter(RiderData *rd)
 {
-    Rider_StateChange(rd, 113, RD_MSTATUS_WK_WAIT1, 0, 0.0f, 1.0f, 0.0f);
+    Rider_StateChange(rd, 113, 0, 0, 0.0f, 1.0f, 0.0f);
     rd->cb.anim = Rider_CustomWaitAnim;
-    rd->cb.iasa = 0;
-    rd->cb.phys = 0;
-    rd->cb.coll = 0;
-    rd->is_no_jostle = 1;
-}
-void Rider_SelectWaitAnim(RiderData *rd)
-{
-    if (!Rider_IsAnimEnded(rd))
-        return;
-
-    // loop back to wait anim
-    Rider_SelectWaitEnter(rd);
-}
-void Rider_SelectWaitEnter(RiderData *rd)
-{
-    Rider_StateChange(rd, 0, 1, 0, 0.0f, 1.0f, 0.0f);
-    rd->cb.anim = Rider_SelectWaitAnim;
     rd->cb.iasa = 0;
     rd->cb.phys = 0;
     rd->cb.coll = 0;
@@ -122,11 +105,13 @@ void Rider_SelectEntryAnim(RiderData *rd)
         return;
     
     // transition to wait anim
-    Rider_SelectWaitEnter(rd);
+    Rider_CustomWaitEnter(rd);
 }
 void Rider_SelectEntryEnter(RiderData *rd)
 {
-    Rider_StateChange(rd, 0, 0, 0, 0.0f, 1.0f, 0.0f);
+    SelectPlyMotionKind motion_kind = (rd->ply < 2) ? SELPLYMOTIONKIND_SELECTENTRYR : SELPLYMOTIONKIND_SELECTENTRYL;
+
+    Rider_StateChange(rd, 0, motion_kind, 0, 0.0f, 1.0f, 0.0f);
     rd->cb.anim = Rider_SelectEntryAnim;
     rd->cb.iasa = 0;
     rd->cb.phys = 0;
@@ -201,9 +186,11 @@ void SelectPly_OnPlayerJoin(int ply)
                                     &(Vec3){sin(PLYSEL_KIRBY_ROTATION * x_mult), 0, cos(PLYSEL_KIRBY_ROTATION * x_mult)},
                                     &(Vec3){0, 1, 0});
 
-    rd->is_hidden = 0;
 
-    // Rider_SelectEntryEnter(rd);
+    if (PLYSEL_USECUSTOMANIM)
+        Rider_SelectEntryEnter(rd);
+    else
+        rd->is_hidden = 0;
 
 }
 void SelectPly_OnPlayerLeave(int ply)
@@ -214,9 +201,10 @@ void SelectPly_OnPlayerLeave(int ply)
 
     RiderData *rd = r->userdata;
 
-    // Rider_InactiveEnter(rd);
-
-    rd->is_hidden = 1;
+    if (PLYSEL_USECUSTOMANIM)
+        Rider_InactiveEnter(rd);
+    else
+        rd->is_hidden = 1;
 }
 void SelectPly_CreateModelView()
 {
@@ -239,6 +227,10 @@ void SelectPly_CreateModelView()
                                                         (1 << GAMEGX_PTCL1) |
                                                         (1 << GAMEGX_PTCL2),
                                                         6);
+    COBJ *c = cam_gobj->hsd_object;
+    if (g_wide_export)
+        g_wide_export->CObj_AdjustWideOrtho(c);
+
     // create lights
     GOBJ *light_gobj = GOBJ_EZCreator(1, 1, 0, 
                                         0, 0, 
@@ -246,21 +238,17 @@ void SelectPly_CreateModelView()
                                         0, 0, 
                                         LObj_GX, GAMEGX_LIGHT, 1);
 
-    // float cam_width = PLYSEL_ORTHOCAM_WIDTH;
-    // float cam_height = PLYSEL_ORTHOCAM_WIDTH;
-    // CObj_SetOrtho(c, cam_width, -cam_width, -cam_height, cam_height);
-    // CObj_SetEyePosition(c, &(Vec3){0, 2, 50});
-
     memset(stc_playerdata, 0, sizeof(PlayerData) * 5);
 
     Gm_Init3DLite();
     // Effect_Init();
 
-    // // ensure RdKirby is loaded
-    // lbLoadArchive(0, "RdKirby.dat", stc_rdDataKirby, "rdDataKirby", 0);
+    // ensure RdKirby is loaded
+    lbLoadArchive(0, "RdKirby.dat", stc_rdDataKirby, "rdDataKirby", 0);
 
-    // // load custom set of animations
-    // lbLoadArchive(0, "RdKirbyMotionSelect.dat", &stc_rdDataKirby[0]->anim[0].rdMotion, "rdMotionKirbySelect", 0);
+    // load custom set of animations
+    lbLoadArchive(0, "RdKirbyMotionSelect.dat", &stc_rdDataKirby[0]->anim[0].rdMotion, "rdMotionKirbySelect", 0);
+
     
     // create text canvas
     int canvas_idx;
@@ -280,7 +268,7 @@ void SelectPly_CreateModelView()
             .up = (Vec3){0, 1, 0},
             .x34 = 1.0f,
             .stats = {0, 0, 0, 0, 0, 0, 0, 0, 0},
-            .is_load_demo_motion = 0,
+            .is_load_demo_motion = 1,
         };
 
         // init position (Rider_InitWalk references this)
@@ -293,7 +281,11 @@ void SelectPly_CreateModelView()
         PlayerData *pd = &stc_playerdata[ply];
         pd->rider_gobj = r;
 
-        Rider_CustomWaitEnter(rd);
+        if (PLYSEL_USECUSTOMANIM)
+            ;
+        else
+            Rider_CustomWaitEnter(rd);
+
         SelectPly_OnPlayerLeave(ply);
 
         if (PLYSEL_DISPLAYCOLORNAME)

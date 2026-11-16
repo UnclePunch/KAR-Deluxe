@@ -142,9 +142,9 @@ void HUD_SetMapIconColor(int ply, JOBJ *j)
 {
     GXColor color;
 
-    if (Ply_CheckIfCPU(ply))
-        color = stc_cpu_ui_color;
-    else
+    // if (Ply_CheckIfCPU(ply))
+    //     color = stc_cpu_ui_color;
+    // else
         color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
 
     Select_SetUIColor(j, 0, 0, color);
@@ -172,9 +172,9 @@ void HUD_SetPlyNumColor(int ply, JOBJ *j)
 {
     GXColor color;
 
-    if (Ply_CheckIfCPU(ply))
-        color = stc_cpu_ui_color;
-    else
+    // if (Ply_CheckIfCPU(ply))
+    //     color = stc_cpu_ui_color;
+    // else
         color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
 
     Select_SetUIColor(j, 0, 0, color);

@@ -4,11 +4,20 @@
 #include "datatypes.h"
 #include "colors.h"
 
+#define PLYSEL_USECUSTOMANIM (1)
+
 #define PLYSEL_ORTHOCAM_WIDTH (640.f / 64.0f)
 #define PLYSEL_ORTHOCAM_HEIGHT (480.f / 64.0f)
 #define PLYSEL_KIRBY_ROTATION (32.f * M_1DEGREE)
 
 #define PLYSEL_DISPLAYCOLORNAME (0)
+
+typedef enum SelectPlyMotionKind
+{
+    SELPLYMOTIONKIND_WAIT,
+    SELPLYMOTIONKIND_SELECTENTRYR,
+    SELPLYMOTIONKIND_SELECTENTRYL,
+} SelectPlyMotionKind;
 
 typedef struct SelectPlyTextData
 {

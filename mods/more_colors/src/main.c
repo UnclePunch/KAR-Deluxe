@@ -3,6 +3,9 @@
 #include "colors.h"
 #include "select_ply.h"
 
+#include "wide/wide.h"
+
+WideExport *g_wide_export;
 
 // Callbacks
 void OnBoot()
@@ -14,6 +17,7 @@ void OnBoot()
 
 void OnSaveLoaded()
 {
+    g_wide_export = Hoshi_ImportMod("Widescreen", WIDE_VERSION_MAJOR, WIDE_VERSION_MINOR);
     return;
 }
 

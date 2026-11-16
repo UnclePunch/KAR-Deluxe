@@ -22,6 +22,9 @@
 
 #include "wide/wide.h"
 
+// exports
+extern WideExport *g_wide_export;
+
 // extern
 extern KirbyColor g_ply_kirby_colors[4];
 extern KirbyColor g_kirby_colors_default[];
@@ -227,6 +230,7 @@ void SelectPly_CreateModelView()
                                                         (1 << GAMEGX_PTCL1) |
                                                         (1 << GAMEGX_PTCL2),
                                                         6);
+    // adjust for widescreen
     COBJ *c = cam_gobj->hsd_object;
     if (g_wide_export)
         g_wide_export->CObj_AdjustWideOrtho(c);

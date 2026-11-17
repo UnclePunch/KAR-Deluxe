@@ -40,12 +40,13 @@ void Board_SetColors(int color_idx, JOBJ *border_j, JOBJ *score_j, JOBJ *plynum_
 {
     KirbyColor *color = &g_kirby_colors_default[color_idx];
 
-    Select_SetUIColor(border_j, 0, 1, color->model[KIRBYPART_BODY]);   // main
-    Select_SetUIColor(border_j, 0, 2, color->contrast_a);   // dark
-    Select_SetUIColor(plynum_j, 0, 0, color->contrast_b); // PX
-    Select_SetUIColor(plynum_j, 0, 1, color->model[KIRBYPART_BODY]);   // hmn icon
-    Select_SetUIColor(score_j, 0, 0, color->contrast_b);  // fill
-    Select_SetUIColor(score_j, 0, 1, color->contrast_a);    // border
+    Select_SetUIColor(border_j, 0, 1, color->hud);                      // main
+    Select_SetUIColor(border_j, 0, 2, color->contrast_a);               // dark
+    Select_SetUIColor(plynum_j, 0, 0, color->contrast_b);               // PX
+    Select_SetUIColor(plynum_j, 0, 1, color->hud);                      // hmn icon
+    Select_SetUIColor(score_j, 0, 0, color->model[KIRBYPART_BODY]);     // score fill
+    // Select_SetUIColor(score_j, 0, 1, color->model[KIRBYPART_SHOE]);     // score text
+    Select_SetUIColor(score_j, 0, 2, color->contrast_b);                // score border
 }
 
 // Air Ride Results Screen

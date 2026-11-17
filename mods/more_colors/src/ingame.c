@@ -21,6 +21,9 @@ extern int g_kirby_colors_default_num;
 
 HSD_Archive *g_ifall_splitscreen_archive;
 JOBJSet **g_ScInfDamageP_scene_models;
+HSD_Archive *g_ifall_main_archive;
+JOBJSet **g_ScInfPlicon_scene_models;
+JOBJSet **g_ScInfMapkirby4_scene_models;
 
 GXColor stc_cpu_ui_color = {153, 153, 153, 255};
 
@@ -47,23 +50,36 @@ void Machine_GetArrowColor(GOBJ *rider_gobj, GXColor *out)
 // HUD //
 /////////
 
-void HUD_LoadIfAllSplitscreen()
+void HUD_IndexCustomIfAllFiles()
 {
+    // splitscreen file (containing DamageP)
     int ply_view_num = Gm_GetPlyViewNum();
 
     u8 ply_num = 1;
+    char *ply_num_char = "";
     if (ply_view_num == 2)
+    {
         ply_num = 2;
+        ply_num_char = "2";
+    }
     else if (ply_view_num > 3)
+    {
         ply_num = 4;
+        ply_num_char = "4";
+    }
 
-    char buf[32];
-    sprintf(buf, "IfAll1%dr.dat", ply_num);
+    char file_buf[32], symbol_buf[32];
+    sprintf(file_buf, "IfAll1%dr.dat", ply_num);
+    sprintf(symbol_buf, "ScInfDamageP%s_scene_models", ply_num_char);
+    Gm_LoadGameFile(&g_ifall_splitscreen_archive, file_buf);
+    g_ScInfDamageP_scene_models = Archive_GetPublicAddress(g_ifall_splitscreen_archive, symbol_buf);
 
-    Gm_LoadGameFile(&g_ifall_splitscreen_archive, buf);
-    g_ScInfDamageP_scene_models = Archive_GetPublicAddress(g_ifall_splitscreen_archive, "ScInfDamageP_scene_models");
+    // main IfAll file
+    Gm_LoadGameFile(&g_ifall_main_archive, "IfAll1cr.dat");
+    g_ScInfPlicon_scene_models = Archive_GetPublicAddress(g_ifall_main_archive, "ScInfPlicon_scene_models");
+    g_ScInfMapkirby4_scene_models = Archive_GetPublicAddress(g_ifall_main_archive, "ScInfMapkirby4_scene_models");
 }
-CODEPATCH_HOOKCREATE(0x80112cdc, "", HUD_LoadIfAllSplitscreen, "", 0)
+CODEPATCH_HOOKCREATE(0x80112cdc, "", HUD_IndexCustomIfAllFiles, "", 0)
 
 // void Game_ReplacePlIconAnim(GOBJ *g)
 // {
@@ -129,6 +145,30 @@ void HUD_ApplyPliconColors(GOBJ *g)
 CODEPATCH_HOOKCREATE(0x8012107c, "mr 3,30\n\t", HUD_ApplyPliconColors, "", 0) // init
 // CODEPATCH_HOOKCREATE(0, "mr 3,27\n\t", HUD_ApplyPliconColors, "", 0) // after hit
 
+JOBJSet **HUD_GetCustomPliconJObjSet()
+{
+    return g_ScInfPlicon_scene_models;
+}
+CODEPATCH_HOOKCREATE(0x80120f10, "", HUD_GetCustomPliconJObjSet, "mr 25, 3\n\t" "b 0x8\n\t", 0)
+
+JOBJSet **HUD_GetCustomMapkirby4JObjSet()
+{
+    return g_ScInfMapkirby4_scene_models;
+}
+CODEPATCH_HOOKCREATE(0x80126948, "", HUD_GetCustomMapkirby4JObjSet, "mr 26, 3\n\t" "b 0x8\n\t", 0)
+
+void HUD_ApplyMapkirby4Color(GOBJ *hud_g, int ply)
+{
+    if (!Ply_CheckIfCPU(ply) && Ply_GetRiderKind2(ply) == RDKIND_KIRBY)
+    {
+        // change color
+        Select_SetUIColor(hud_g->hsd_object, 0, 0, g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud);
+    }
+
+    return;
+}
+CODEPATCH_HOOKCREATE(0x80126a0c, "mr 3, 30\n\t" "mr 4, 29\n\t", HUD_ApplyMapkirby4Color, "", 0)
+
 void HUD_SetHPBarColor(HUDElementData *hd)
 {
     if (Ply_GetRiderKind2(hd->ply) != RDKIND_KIRBY)
@@ -142,9 +182,9 @@ void HUD_SetMapIconColor(int ply, JOBJ *j)
 {
     GXColor color;
 
-    // if (Ply_CheckIfCPU(ply))
-    //     color = stc_cpu_ui_color;
-    // else
+    if (Ply_CheckIfCPU(ply))
+        color = stc_cpu_ui_color;
+    else
         color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
 
     Select_SetUIColor(j, 0, 0, color);
@@ -172,9 +212,9 @@ void HUD_SetPlyNumColor(int ply, JOBJ *j)
 {
     GXColor color;
 
-    // if (Ply_CheckIfCPU(ply))
-    //     color = stc_cpu_ui_color;
-    // else
+    if (Ply_CheckIfCPU(ply))
+        color = stc_cpu_ui_color;
+    else
         color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
 
     Select_SetUIColor(j, 0, 0, color);
@@ -228,6 +268,13 @@ void HUD_GetDamagePFrame(int attacker_ply, RiderKind victim_kind, int victim_col
     return;
 }
 
+JOBJSet **HUD_GetCustomDamagePJObjSet()
+{
+    return g_ScInfDamageP_scene_models;
+}
+CODEPATCH_HOOKCREATE(0x8012a6fc, "", HUD_GetCustomDamagePJObjSet, "mr 30,3\n\t" 
+                                                                  "lis 3, 0x804B\n\t", 0)
+
 void Game_Init()
 {
     // // Player Model
@@ -263,6 +310,11 @@ void Game_Init()
     CODEPATCH_HOOKAPPLY(0x80126284);                        // PlyNm2
     CODEPATCH_HOOKAPPLY(0x8011fe90);                        // PlyNum
     CODEPATCH_HOOKAPPLY(0x80124670);                        // KirbyWalk
+
+    CODEPATCH_HOOKAPPLY(0x8012a6fc);                        // get custom DamageP_scene_models
+    CODEPATCH_HOOKAPPLY(0x80120f10);                        // get custom Plicon_scene_models
+    CODEPATCH_HOOKAPPLY(0x80126948);                        // get custom ScInfMapkirby4_scene_models
+    CODEPATCH_HOOKAPPLY(0x80126a0c);                        // set ScInfMapkirby4 color
 
     // HUD/
     /*

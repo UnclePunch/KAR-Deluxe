@@ -52,8 +52,7 @@ void Machine_GetArrowColor(GOBJ *rider_gobj, GXColor *out)
 
 void HUD_IndexCustomIfAllFiles()
 {
-    stc_ifall_morecolors = 0;
-    stc_plicon_texanim = 0;
+    int ply_view_num = Gm_GetPlyViewNum();
 
     u8 ply_num = 1;
     char *ply_num_char = "";
@@ -81,178 +80,11 @@ void HUD_IndexCustomIfAllFiles()
 }
 CODEPATCH_HOOKCREATE(0x80112cdc, "", HUD_IndexCustomIfAllFiles, "", 0)
 
-// void Game_ReplacePlIconAnim(GOBJ *g)
-// {
-//     HUDElementData *gp = g->userdata;
-//     Game3dData *gd = Gm_Get3dData();
-//     JOBJ *j = g->hsd_object;
-
-//     JOBJSet **set;
-//     int frame;
-//     RiderKind kind = Ply_GetRiderKind2(gp->plicon.ply);
-
-//     // get jobjset
-//     switch (kind)
-//     {
-//     case RDKIND_KIRBY:
-//     {
-//         set = gd->ScInfPliconKirby_scene_models;
-//         break;
-//     }
-//     case RDKIND_DEDEDE:
-//     {
-//         set = gd->ScInfPliconDedede_scene_models;
-//         break;
-//     }
-//     case RDKIND_METAKNIGHT:
-//     {
-//         set = gd->ScInfPliconMetaKnight_scene_models;
-//         break;
-//     }
-//     }
-
-//     // get frame
-//     if (Ply_CheckIfCPU(gp->plicon.ply))
-//         frame = 50;
-//     else
-//         frame = Select_ColorToAnim(Ply_GetColor(gp->plicon.ply));
-
-//     // add anim
-//     JObj_AddSetAnim(j, 0, set[0], frame, 0);
-
-//     // only expanding kirby's colors for now...
-//     if (kind == RDKIND_KIRBY)
-//     {
-//         // override tobjanim with our own
-//         TOBJ *t = JObj_GetDObjIndex(j, 1, 0)->mobj->tobj;
-//         TOBJ_AddAnim(t, stc_plicon_texanim);
-//     }
-
-//     // set frame
-//     JObj_SetFrameAndRate(j, frame, 0);
-
-//     return;
-// }
-// CODEPATCH_HOOKCREATE(0x80120ffc, "mr 3,30\n\t", Game_ReplacePlIconAnim, "", 0x80121074) // init
-// CODEPATCH_HOOKCREATE(0x801201e0, "mr 3,27\n\t", Game_ReplacePlIconAnim, "", 0x801202ac) // after hit
-
 void HUD_ApplyPliconColors(GOBJ *g)
 {
     HUDElementData *gp = g->userdata;
     int color_idx = Ply_GetColor(gp->plicon.ply);
     Colors_ApplyToModel(g->hsd_object, KIRBYMODEL_PLICON, color_idx);
-}
-CODEPATCH_HOOKCREATE(0x8012107c, "mr 3,30\n\t", HUD_ApplyPliconColors, "", 0) // init
-// CODEPATCH_HOOKCREATE(0, "mr 3,27\n\t", HUD_ApplyPliconColors, "", 0) // after hit
-
-JOBJSet **HUD_GetCustomPliconJObjSet()
-{
-    return g_ScInfPlicon_scene_models;
-}
-CODEPATCH_HOOKCREATE(0x80120f10, "", HUD_GetCustomPliconJObjSet, "mr 25, 3\n\t" "b 0x8\n\t", 0)
-
-JOBJSet **HUD_GetCustomMapkirby4JObjSet()
-{
-    return g_ScInfMapkirby4_scene_models;
-}
-CODEPATCH_HOOKCREATE(0x80126948, "", HUD_GetCustomMapkirby4JObjSet, "mr 26, 3\n\t" "b 0x8\n\t", 0)
-
-void HUD_ApplyMapkirby4Color(GOBJ *hud_g, int ply)
-{
-    if (!Ply_CheckIfCPU(ply) && Ply_GetRiderKind2(ply) == RDKIND_KIRBY)
-    {
-        // change color
-        Select_SetUIColor(hud_g->hsd_object, 0, 0, g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud);
-    }
-
-    return;
-}
-CODEPATCH_HOOKCREATE(0x80014690, "", Game_LoadAdditionalAssets, "", 0)
-
-void Game_OverloadIfAll()
-{
-    static char *stc_ifall_symbols[] = {
-        "ScInfDamageP_scene_models",  // single player
-        "ScInfDamageP2_scene_models", // 2 player split screen
-        "ScInfDamageP4_scene_models", // 3 player split screen
-        "ScInfDamageP4_scene_models", // 4 player split screen
-    };
-
-    //
-    int view_num = Gm_GetPlyViewNum();
-    if (view_num <= 0)
-        return;
-
-    MatAnimDesc *matanimdesc_vanilla;
-    JOBJSet **jobjset;
-
-    // main IfAll file
-    Gm_LoadGameFile(&g_ifall_main_archive, "IfAll1cr.dat");
-    g_ScInfPlicon_scene_models = Archive_GetPublicAddress(g_ifall_main_archive, "ScInfPlicon_scene_models");
-    g_ScInfMapkirby4_scene_models = Archive_GetPublicAddress(g_ifall_main_archive, "ScInfMapkirby4_scene_models");
-}
-CODEPATCH_HOOKCREATE(0x80112cdc, "", HUD_IndexCustomIfAllFiles, "", 0)
-
-// void Game_ReplacePlIconAnim(GOBJ *g)
-// {
-//     HUDElementData *gp = g->userdata;
-//     Game3dData *gd = Gm_Get3dData();
-//     JOBJ *j = g->hsd_object;
-
-//     JOBJSet **set;
-//     int frame;
-//     RiderKind kind = Ply_GetRiderKind2(gp->plicon.ply);
-
-//     // get jobjset
-//     switch (kind)
-//     {
-//     case RDKIND_KIRBY:
-//     {
-//         set = gd->ScInfPliconKirby_scene_models;
-//         break;
-//     }
-//     case RDKIND_DEDEDE:
-//     {
-//         set = gd->ScInfPliconDedede_scene_models;
-//         break;
-//     }
-//     case RDKIND_METAKNIGHT:
-//     {
-//         set = gd->ScInfPliconMetaKnight_scene_models;
-//         break;
-//     }
-//     }
-
-//     // get frame
-//     if (Ply_CheckIfCPU(gp->plicon.ply))
-//         frame = 50;
-//     else
-//         frame = Select_ColorToAnim(Ply_GetColor(gp->plicon.ply));
-
-//     // add anim
-//     JObj_AddSetAnim(j, 0, set[0], frame, 0);
-
-//     // only expanding kirby's colors for now...
-//     if (kind == RDKIND_KIRBY)
-//     {
-//         // override tobjanim with our own
-//         TOBJ *t = JObj_GetDObjIndex(j, 1, 0)->mobj->tobj;
-//         TOBJ_AddAnim(t, stc_plicon_texanim);
-//     }
-
-//     // set frame
-//     JObj_SetFrameAndRate(j, frame, 0);
-
-//     return;
-// }
-// CODEPATCH_HOOKCREATE(0x80120ffc, "mr 3,30\n\t", Game_ReplacePlIconAnim, "", 0x80121074) // init
-// CODEPATCH_HOOKCREATE(0x801201e0, "mr 3,27\n\t", Game_ReplacePlIconAnim, "", 0x801202ac) // after hit
-
-void HUD_ApplyPliconColors(GOBJ *g)
-{
-    HUDElementData *gp = g->userdata;
-    int color_idx = Ply_GetColor(gp->plicon.ply);
-    Colors_ApplyToModel(g->hsd_object, KIRBYMODEL_PLICON, g_kirby_colors_default[color_idx].model);
 }
 CODEPATCH_HOOKCREATE(0x8012107c, "mr 3,30\n\t", HUD_ApplyPliconColors, "", 0) // init
 // CODEPATCH_HOOKCREATE(0, "mr 3,27\n\t", HUD_ApplyPliconColors, "", 0) // after hit

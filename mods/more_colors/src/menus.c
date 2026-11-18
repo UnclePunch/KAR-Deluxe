@@ -49,6 +49,44 @@ void Board_SetColors(int color_idx, JOBJ *border_j, JOBJ *score_j, JOBJ *plynum_
     Select_SetUIColor(score_j, 0, 2, color->contrast_b);                // score border
 }
 
+
+// MnSelstadium
+JOBJSet **g_ScMenSelstadiumKicon_scene_models;
+void Stadium_IndexCustomKicon()
+{
+    HSD_Archive *archive;
+    Gm_LoadGameFile(&archive, "MnSelstadiumAllr.dat");
+    g_ScMenSelstadiumKicon_scene_models = Archive_GetPublicAddress(archive, "ScMenSelstadiumKicon_scene_models");
+}
+CODEPATCH_HOOKCREATE(0x8016426c, "", Stadium_IndexCustomKicon, "", 0)
+int Stadium_OnKiconUpdate(RiderKind *kind, int color_idx)
+{
+    // recreate the Kicon every time, if its kirby use our custom icon
+    StadiumSelect_DestroyKicon();
+
+    // if its not kirby, create the original icon and return
+    if (kind != RDKIND_KIRBY)
+    {
+        StadiumSelect_CreateKicon();
+        return 0;
+    }
+    else
+    {
+        // we are kirby, so create our custom icon and adjust the colors accordingly
+        GOBJ *g = MenuElement_Create(g_ScMenSelstadiumKicon_scene_models[0]->jobj);
+        GObj_AddProc(g, (void *)0x80164210, 1);
+        // JObj_AddSetAnim(g->hsd_object, 0, g_ScMenSelstadiumKicon_scene_models[0], 0.0f, 0.0f);
+        MenuElement_AddData(g, 182);
+        Gm_GetMenuData()->stadium.Kicon_gobj = g;
+
+        Colors_ApplyToModel(g->hsd_object, KIRBYMODEL_KICON, color_idx);
+        MenuElement_Show(g);
+    
+        return 1;
+    }
+}
+CODEPATCH_HOOKCONDITIONALCREATE(0x80164140, "", Stadium_OnKiconUpdate, "", 0, "", 0x801641c0)
+
 // Air Ride Results Screen
 void AirRideResults_OverloadKicon()
 {
@@ -84,15 +122,50 @@ void AirRideResults_SetAllRankColor(JOBJ *j, int color_idx)
 }
 
 // City Results Screen
-void CityResults_OverloadKicon()
+JOBJSet **g_ScMenResultKicon_scene_models;
+void CityResults_IndexCustomKicon()
 {
-    JOBJSet **kicon_set = Gm_GetMenuData()->city_results.Kicon_jobjset;
-
-    // get vanilla texanim
-    MatAnimDesc *matanimdesc_vanilla = Matanimjoint_GetMatAnimDescByIndex(kicon_set[0]->matanimjoint[0], 1, 0);
-    Kicon_CopyTextures(matanimdesc_vanilla, 0);
+    HSD_Archive *archive;
+    Gm_LoadGameFile(&archive, "MnResultAllr.dat");
+    g_ScMenResultKicon_scene_models = Archive_GetPublicAddress(archive, "ScMenResultKicon_scene_models");
 }
-CODEPATCH_HOOKCREATE(0x801724f0, "", CityResults_OverloadKicon, "", 0)
+CODEPATCH_HOOKCREATE(0x801724f0, "", CityResults_IndexCustomKicon, "", 0)
+
+int CityResults_OnKiconBoardCreate(RiderKind *kind, int color_idx)
+{
+    // if its not kirby, create the original icon and return
+    if (kind != RDKIND_KIRBY)
+        return 0;
+    else
+    {
+        // we are kirby, so create our custom icon and adjust the colors accordingly
+        GOBJ *g = MenuElement_CreateDefineGX(g_ScMenResultKicon_scene_models[0]->jobj, 2, 30);
+        GObj_AddProc(g, (void *)0x801722dc, 1);
+
+        Colors_ApplyToModel(g->hsd_object, KIRBYMODEL_KICON, color_idx);
+    
+        return 1;
+    }
+}
+CODEPATCH_HOOKCONDITIONALCREATE(0x80172528, "", CityResults_OnKiconBoardCreate, "", 0, "", 0x801725a0)
+int CityResults_OnKiconAllRankCreate(RiderKind *kind, int color_idx)
+{
+    // if its not kirby, create the original icon and return
+    if (kind != RDKIND_KIRBY)
+        return 0;
+    else
+    {
+        // we are kirby, so create our custom icon and adjust the colors accordingly
+        GOBJ *g = MenuElement_CreateDefineGX(g_ScMenResultKicon_scene_models[0]->jobj, 2, 0);
+        GObj_AddProc(g, (void *)0x801723ec, 1);
+
+        Colors_ApplyToModel(g->hsd_object, KIRBYMODEL_KICON, color_idx);
+    
+        return 1;
+    }
+}
+CODEPATCH_HOOKCONDITIONALCREATE(0x801726d8, "", CityResults_OnKiconAllRankCreate, "", 0, "", 0x80172744)
+
 void CityResults_SetBoardColor()
 {
     MnResultsCityBoard4Data *board_data = Gm_GetMenuData()->city_results.board_gobj->userdata;
@@ -147,17 +220,6 @@ void Bestrap_OverloadKicon()
 }
 CODEPATCH_HOOKCREATE(0x80186b88, "", Bestrap_OverloadKicon, "", 0)
 
-void Stadium_OverloadKicon()
-{
-
-    JOBJSet **kicon_set = Gm_GetMenuData()->stadium.Kicon_jobjset;
-
-    // get vanilla texanim
-    MatAnimDesc *matanimdesc_vanilla = Matanimjoint_GetMatAnimDescByIndex(kicon_set[0]->matanimjoint[0], 0, 0);
-    Kicon_CopyTextures(matanimdesc_vanilla, 0);
-}
-CODEPATCH_HOOKCREATE(0x8016426c, "", Stadium_OverloadKicon, "", 0)
-
 // MnRadar
 void MnRadar_SetPlyNmColor(JOBJ *j, int color_idx)
 {
@@ -173,13 +235,18 @@ CODEPATCH_HOOKCREATE(0x8016087c, "mr 3,28\n\t"
 
 void Menus_Init()
 {
-    CODEPATCH_HOOKAPPLY(0x801724f0);                                   // city results screen - Kicon
+    CODEPATCH_HOOKAPPLY(0x801724f0);                                   // city results screen - Kicon load and index
+    CODEPATCH_HOOKAPPLY(0x80172528);                                   // city results screen - Kicon board create
+    CODEPATCH_HOOKAPPLY(0x801726d8);                                   // city results screen - Kicon allrank create
     CODEPATCH_HOOKAPPLY(0x801736c4);                                   // city results screen - Board
     CODEPATCH_HOOKAPPLY(0x80174774);                                   // city results screen - Board2
     CODEPATCH_HOOKAPPLY(0x801759b8);                                   // city results screen - Board4
-    CODEPATCH_REPLACECALL(0x80171c1c, CityResults_SetAllRankColor);    // Air Ride Results - AllRank
-    CODEPATCH_HOOKAPPLY(0x80186b88);                                   // bestrap - kicon
-    CODEPATCH_HOOKAPPLY(0x8016426c);                                   // stadium - Kicon
+    CODEPATCH_REPLACECALL(0x80171c1c, CityResults_SetAllRankColor);    // city results screen - AllRank
+    
+    // CODEPATCH_HOOKAPPLY(0x80186b88);                                   // bestrap - kicon
+    CODEPATCH_HOOKAPPLY(0x8016426c);                                   // stadium - Kicon index
+    CODEPATCH_HOOKAPPLY(0x80164140);                                   // stadium - Kicon update
+    
     CODEPATCH_HOOKAPPLY(0x801662d8);                                   // Air Ride Results - Kicon
     CODEPATCH_HOOKAPPLY(0x801653a4);                                   // Air Ride Results - PlyNum
     CODEPATCH_REPLACECALL(0x801649ec, AirRideResults_SetBoardColor);   // Air Ride Results - Board

@@ -28,7 +28,8 @@ typedef enum KirbyPartKind
 typedef enum KirbyModelKind
 {
     KIRBYMODEL_RDKIRBY,
-    KIRBYMODEL_PLICON,
+    KIRBYMODEL_PLICON,      // used in 3d scene to indicate player's positions who are outside of view
+    KIRBYMODEL_KICON,       // used in stadium select and results screens
     KIRBYMODEL_NUM,
 } KirbyModelKind;
 
@@ -109,7 +110,7 @@ void Select_SetUIColor(JOBJ *j, int joint_idx, int dobj_idx, GXColor color);
 int Select_ColorToAnim(int color_idx);
 void Select_UpdatePlyBoard(JOBJ *j, int p_kind, int anim_frame, ElementColorDesc *desc);
 
-void Colors_ApplyToModel(JOBJ *j, KirbyModelKind model_kind, GXColor *colors);
+void Colors_ApplyToModel(JOBJ *j, KirbyModelKind model_kind, int color_idx);
 
 void Colors_ApplyPatches();
 void Colors_Init();

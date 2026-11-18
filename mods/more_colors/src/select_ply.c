@@ -333,6 +333,8 @@ CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
 
 void SelectPly_ShuffleInputCheck()
 {
+    return;
+
     for (int ply = 0; ply < 4; ply++)
     {
         GOBJ *cursor0_gobj = Gm_GetMenuData()->city_select.cursor0_gobj[ply];
@@ -373,7 +375,7 @@ void SelectPly_ShuffleInputCheck()
 
                 // apply to model
                 GOBJ *r = Ply_GetRiderGObj(ply);
-                Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, kirby_colors.model);
+                // Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, kirby_colors.model);
 
                 // apply to ply select model
                 CitySelect_UpdatePlayerBoard(ply, PKIND_HMN, 0);
@@ -395,7 +397,7 @@ void SelectPly_UpdateModelColor(int ply, int color)
 
     // apply color
     if (color < g_kirby_colors_default_num)
-        Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, g_kirby_colors_default[color].model);
+        Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, color);
 }
 
 void SelectPly_UpdatePlyModel(int ply, int prev_p_kind, int p_kind, int color)

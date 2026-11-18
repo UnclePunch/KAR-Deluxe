@@ -467,7 +467,7 @@ KirbyMaterialLookup kirby_model_mat_lookups[] = {
             },
         },
     },
-    // Plicon
+    // Plicon - used in 3d scene to indicate player's positions who are outside of view
     {
         .num = 2,
         .descs = (KirbyTextureDesc[]) {
@@ -485,6 +485,28 @@ KirbyMaterialLookup kirby_model_mat_lookups[] = {
                 .mat_num = 1,
                 .mats = (KirbyMaterialPath[]){
                     {.jobj_idx = 1, .dobj_idx = 0, .tobj_idx = 2, .tev_kind = TEVCOLOR_KONST},
+                },
+            },
+        },
+    },
+    // Kicon - used in stadium select and results screens
+    {
+        .num = 2,
+        .descs = (KirbyTextureDesc[]) {
+            // body
+            {
+                .part_kind = KIRBYPART_BODY,
+                .mat_num = 1,
+                .mats = (KirbyMaterialPath[]){
+                    {.jobj_idx = 0, .dobj_idx = 0, .tobj_idx = 1, .tev_kind = TEVCOLOR_KONST},
+                },
+            },
+            // blush
+            {
+                .part_kind = KIRBYPART_BLUSH,
+                .mat_num = 1,
+                .mats = (KirbyMaterialPath[]){
+                    {.jobj_idx = 0, .dobj_idx = 0, .tobj_idx = 2, .tev_kind = TEVCOLOR_KONST},
                 },
             },
         },
@@ -569,10 +591,12 @@ void JOBJ_SetTevColor(JOBJ *j, int joint_idx, int dobj_idx, int tobj_idx, TEVCol
         t->tev->constant = color;
 }
 
-void Colors_ApplyToModel(JOBJ *jobj, KirbyModelKind model_kind, GXColor *colors)
+void Colors_ApplyToModel(JOBJ *jobj, KirbyModelKind model_kind, int color_idx)
 {
     if (model_kind >= KIRBYMODEL_NUM)
         return;
+
+    KirbyColor *color = &g_kirby_colors_default[color_idx];
 
     // get the material lookup
     KirbyMaterialLookup *lookup = &kirby_model_mat_lookups[model_kind];
@@ -583,7 +607,7 @@ void Colors_ApplyToModel(JOBJ *jobj, KirbyModelKind model_kind, GXColor *colors)
         KirbyTextureDesc *desc = &lookup->descs[i];
         for (int j = 0; j < desc->mat_num; j++)
         {
-            JOBJ_SetTevColor(jobj, desc->mats[j].jobj_idx, desc->mats[j].dobj_idx, desc->mats[j].tobj_idx, desc->mats[j].tev_kind, colors[desc->part_kind]);
+            JOBJ_SetTevColor(jobj, desc->mats[j].jobj_idx, desc->mats[j].dobj_idx, desc->mats[j].tobj_idx, desc->mats[j].tev_kind, color->model[desc->part_kind]);
         }
     }
 }

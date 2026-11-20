@@ -78,7 +78,7 @@ void HUD_IndexCustomIfAllFiles()
     g_ScInfPlicon_scene_models = Archive_GetPublicAddress(g_ifall_main_archive, "ScInfPlicon_scene_models");
     g_ScInfMapkirby4_scene_models = Archive_GetPublicAddress(g_ifall_main_archive, "ScInfMapkirby4_scene_models");
 }
-CODEPATCH_HOOKCREATE(0x80112cdc, "", HUD_IndexCustomIfAllFiles, "", 0)
+CODEPATCH_HOOKCREATE(0x80112ccc, "", HUD_IndexCustomIfAllFiles, "", 0)
 
 void HUD_ApplyPliconColors(GOBJ *g)
 {
@@ -246,7 +246,7 @@ void Game_Init()
     
     // HUD
     Hoshi_AddPreloadGameFile("IfAll1cr.dat", PRELOADHEAPKIND_STAY);
-    CODEPATCH_HOOKAPPLY(0x80112cdc);                        // IfAll1Xr.dat load
+    CODEPATCH_HOOKAPPLY(0x80112ccc);                        // IfAll1Xr.dat load
     CODEPATCH_HOOKAPPLY(0x8012107c);                        // Plicon
     CODEPATCH_HOOKAPPLY(0x8011edd8);                        // HP bar
     CODEPATCH_HOOKAPPLY(0x8011dc70);                        // map icon

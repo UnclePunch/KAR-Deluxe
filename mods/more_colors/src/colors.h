@@ -28,8 +28,9 @@ typedef enum KirbyPartKind
 typedef enum KirbyModelKind
 {
     KIRBYMODEL_RDKIRBY,
-    KIRBYMODEL_PLICON,      // used in 3d scene to indicate player's positions who are outside of view
-    KIRBYMODEL_KICON,       // used in stadium select and results screens
+    KIRBYMODEL_PLICON,              // used in 3d scene to indicate player's positions who are outside of view
+    KIRBYMODEL_SELSTADIUMKICON,     //
+    KIRBYMODEL_MNRESULTSKICON,      //
     KIRBYMODEL_NUM,
 } KirbyModelKind;
 

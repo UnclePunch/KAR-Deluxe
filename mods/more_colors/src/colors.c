@@ -489,7 +489,7 @@ KirbyMaterialLookup kirby_model_mat_lookups[] = {
             },
         },
     },
-    // Kicon - used in stadium select and results screens
+    // Kicon - stadium select
     {
         .num = 2,
         .descs = (KirbyTextureDesc[]) {
@@ -507,6 +507,28 @@ KirbyMaterialLookup kirby_model_mat_lookups[] = {
                 .mat_num = 1,
                 .mats = (KirbyMaterialPath[]){
                     {.jobj_idx = 0, .dobj_idx = 0, .tobj_idx = 2, .tev_kind = TEVCOLOR_KONST},
+                },
+            },
+        },
+    },
+    // Kicon - results screens
+    {
+        .num = 2,
+        .descs = (KirbyTextureDesc[]) {
+            // body
+            {
+                .part_kind = KIRBYPART_BODY,
+                .mat_num = 1,
+                .mats = (KirbyMaterialPath[]){
+                    {.jobj_idx = 1, .dobj_idx = 0, .tobj_idx = 1, .tev_kind = TEVCOLOR_KONST},
+                },
+            },
+            // blush
+            {
+                .part_kind = KIRBYPART_BLUSH,
+                .mat_num = 1,
+                .mats = (KirbyMaterialPath[]){
+                    {.jobj_idx = 1, .dobj_idx = 0, .tobj_idx = 2, .tev_kind = TEVCOLOR_KONST},
                 },
             },
         },

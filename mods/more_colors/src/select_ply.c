@@ -294,6 +294,7 @@ void SelectPly_OnPlayerJoin(int ply)
 }
 void SelectPly_OnPlayerLeave(int ply)
 {
+    
     GOBJ *r = Ply_GetRiderGObj(ply);
     if (!r)
         return;
@@ -313,6 +314,16 @@ void SelectPly_CreateModelView()
     void (*GmTitle_CreateCObjAndLObj)() = (void *)0x80138580;
     void (*GmTitle_CreateCObj)() = (void *)0x8013a288;
     void (*GmTitle_CreateLObj)() = (void *)0x8013b2e4;
+
+    if (!PLYSEL_ENABLE)
+        return;
+
+    GOBJ* cur = (*stc_gobj_gxlink_head)[stc_gobj_init_data->gx_link_max + 1];
+    while (cur != NULL) 
+    {
+        OSReport("%p\n", cur);
+        cur = cur->next_gx;
+    }
 
     AudioTrack_Init();
 
@@ -338,8 +349,6 @@ void SelectPly_CreateModelView()
                                         0, 0, 
                                         LObj_GX, GAMEGX_LIGHT, 1);
 
-    memset(stc_playerdata, 0, sizeof(PlayerData) * 5);
-
     Gm_Init3DLite();
     // Effect_Init();
 
@@ -361,7 +370,6 @@ void SelectPly_CreateModelView()
     }
     else
         SelectPly_RiderCreateAll();
-
 }
 
 void SelectPly_RiderCreateAll()
@@ -466,11 +474,17 @@ void SelectPly_RiderCreateThink(GOBJ *g)
     }
     else
     {
+        // int level = OSDisableInterrupts();
+
         PreloadEntry *pe_model = Preload_GetEntryFromEntrynum(DVDConvertPathToEntrynum("RdKirby.dat"));
         PreloadEntry *pe_motion = Preload_GetEntryFromEntrynum(DVDConvertPathToEntrynum("RdKirbyMotionSelect.dat"));
         
-        if (!((pe_model && pe_model->load_state >= PRELOADENTRYSTATE_LOADED) && 
-              (pe_motion && pe_motion->load_state >= PRELOADENTRYSTATE_LOADED)))
+        int is_loaded = ((pe_model && pe_model->load_state >= PRELOADENTRYSTATE_LOADED) && 
+                        (pe_motion && pe_motion->load_state >= PRELOADENTRYSTATE_LOADED));
+        
+        // OSRestoreInterrupts(level);
+
+        if (!is_loaded)
             return;
     }
 
@@ -483,11 +497,12 @@ void SelectPly_RiderCreateThink(GOBJ *g)
 // Game Code Hooks //
 /////////////////////
 
-// void SelectPly_OnMinorLoadStart()
-// {
-//     SelectPly_CreateModelView();
-// }
-// CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
+void SelectPly_OnMinorLoadStart()
+{
+    // clear rider gobj pointers when entering player select
+    memset(stc_playerdata, 0, sizeof(PlayerData) * 5);
+}
+CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
 
 void SelectPly_ShuffleInputCheck()
 {
@@ -548,6 +563,9 @@ CODEPATCH_HOOKCREATE(0x80037aa4, "", SelectPly_ShuffleInputCheck, "", 0)
 
 void SelectPly_UpdatePlyModel(int ply, int prev_p_kind, int p_kind, int color)
 {
+    if (!PLYSEL_ENABLE)
+        return;
+
     if (prev_p_kind == PKIND_HMN && p_kind != PKIND_HMN)
         SelectPly_OnPlayerLeave(ply);
     else if (prev_p_kind != PKIND_HMN && p_kind == PKIND_HMN)
@@ -560,6 +578,9 @@ void SelectPly_UpdatePlyModel(int ply, int prev_p_kind, int p_kind, int color)
 
 void SelectPly_OnMinorExit()
 {
+    if (!PLYSEL_ENABLE)
+        return;
+
     void (*Gm_Destroy3DLite)() = (void *)0x8000b884;
     Gm_Destroy3DLite();
 
@@ -590,12 +611,15 @@ CODEPATCH_HOOKCREATE(0x80039754, "mr 3,26\n\t", SelectPlyCity_UpdatePlayerFromSe
 
 void SelectPly_InitModelView()
 {
+    if (!PLYSEL_ENABLE)
+        return;
+
     // to-do, try to ensure this 
     Hoshi_AddPreloadGameFile("RdKirbyMotionSelect.dat", PRELOADHEAPKIND_ALLM, 10);
 
     CODEPATCH_HOOKAPPLY(0x80037aa4);
 
-    // CODEPATCH_HOOKAPPLY(0x8003b2d0);
+    CODEPATCH_HOOKAPPLY(0x8003b2d0);
     
     // CODEPATCH_HOOKAPPLY(0x80032304);
     // CODEPATCH_HOOKAPPLY(0x80032f9c);

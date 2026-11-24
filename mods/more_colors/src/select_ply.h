@@ -12,6 +12,7 @@
 
 #define PLYSEL_DISPLAYCOLORNAME (0)
 
+#define PLYSEL_ENABLE (1)
 #define PLYSEL_ASYNCLOAD (1)                        // enter the player select and wait for the necessary files asyncronously  
 #define PLYSEL_ASYNCLOAD_KIRBYJOINWAITSTATE (0)     // kirby will enter wait state if p_kind is active when the async load finishes
 #define PLYSEL_ASYNCLOAD_WAITALL (0)                // wait on all preloaded files or just the ones we need

@@ -251,7 +251,7 @@ JOBJSet **ScMenSboardKicon_scene_models;
 void Bestrap_IndexKicon()
 {
     HSD_Archive *archive;
-    Gm_LoadGameFile(&archive, "MnBestrapr.dat");
+    Gm_LoadGameFile(&archive, "MnBestrapAllr.dat");
     ScMenSboardKicon_scene_models = Archive_GetPublicAddress(archive, "ScMenSboardKicon_scene_models");
 }
 CODEPATCH_HOOKCREATE(0x80186b88, "", Bestrap_IndexKicon, "", 0)

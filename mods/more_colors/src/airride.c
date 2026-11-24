@@ -19,7 +19,7 @@ extern KirbyColor g_kirby_colors_default[];
 extern int g_kirby_colors_default_num;
 
 // Air Ride Select
-void AirRideSelect_UpdatePlayer(int ply, int p_kind, int color_idx)
+void AirRideSelect_UpdateBoardCustom(int ply, int p_kind, int color_idx)
 {
     if (!stc_scene_menu_common->airride_select.board_gobj)
         return;
@@ -296,7 +296,7 @@ void AirRideSelect_LimitNonKirbyColor(int ply)
             int anim_col = Select_ColorToAnim(gd->airride_select_ply.color[ply]);
 
             // update all UI elements to reflect this color
-            AirRideSelect_UpdatePlayer(ply, gd->airride_select_ply.p_kind[ply], anim_col);
+            AirRideSelect_UpdateBoardCustom(ply, gd->airride_select_ply.p_kind[ply], anim_col);
             AirRideSelect_Cursor0Update(ply, anim_col);
             AirRideSelect_Cursor1Update(ply, anim_col);
             AirRideSelect_Cursor5Update(ply, anim_col);
@@ -310,7 +310,7 @@ void AirRideSelect_Init()
 {
     // Air Ride Select Player
     // 8014f71c - adjust player colors here, struct is different so rework my current logic and create a single function to call
-    CODEPATCH_REPLACEFUNC(0x8014f71c, AirRideSelect_UpdatePlayer);
+    CODEPATCH_REPLACEFUNC(0x8014f71c, AirRideSelect_UpdateBoardCustom);
     CODEPATCH_REPLACEFUNC(0x80150ba0, AirRideSelect_Cursor0Update);
     CODEPATCH_REPLACEFUNC(0x80150d64, AirRideSelect_Cursor0Think);
     CODEPATCH_REPLACEFUNC(0x801526d4, AirRideSelect_Cursor1Update);

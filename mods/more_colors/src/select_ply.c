@@ -83,7 +83,9 @@ static LightGroup *g_rider_lobj_group_arr[] = {
     0,
 };
 
+static int is_plyview_created;
 static int stc_canvas_idx;
+static int is_from_settings;
 
 void HSD_Unlocate(HSD_Archive *archive)
 {
@@ -318,6 +320,13 @@ void SelectPly_CreateModelView()
     if (!PLYSEL_ENABLE)
         return;
 
+    bp();
+
+    // only in city trial main game and stadium
+    if (!((Scene_GetCurrentMajor() == MJRKIND_CITY && 
+        (Gm_GetCityMode() == CITYMODE_TRIAL || Gm_GetCityMode() == CITYMODE_STADIUM))))
+        return;
+
     GOBJ* cur = (*stc_gobj_gxlink_head)[stc_gobj_init_data->gx_link_max + 1];
     while (cur != NULL) 
     {
@@ -351,6 +360,7 @@ void SelectPly_CreateModelView()
 
     Gm_Init3DLite();
     // Effect_Init();
+    is_plyview_created = 1;
 
     // create text canvas
     if (PLYSEL_DISPLAYCOLORNAME)
@@ -407,36 +417,7 @@ void SelectPly_RiderCreateAll()
         CitySelectBoardData *bd = board_gobj->userdata;
 
         // decide initial state based on p_kind
-        switch (bd->ply[ply].p_kind)
-        {
-            case(PKIND_NONE):
-            case(PKIND_CPU):
-            case(PKIND_DEMO):
-            case(PKIND_BOSS):
-                SelectPly_OnPlayerLeave(ply);
-                break;
-            case(PKIND_HMN):
-            {
-                SelectPly_OnPlayerJoin(ply);
-                
-                // enter wait anim
-                GOBJ *r = Ply_GetRiderGObj(ply);
-                RiderData *rd = r->userdata;
-                if (PLYSEL_USECUSTOMANIM)
-                {
-                    if (PLYSEL_ASYNCLOAD_KIRBYJOINWAITSTATE)
-                        Rider_CustomWaitEnter(rd);
-                    else
-                        Rider_SelectEntryEnter(rd);
-                }
-                else
-                    Rider_WaitEnter(rd);
-
-                // update model color
-                SelectPly_UpdateModelColor(ply, bd->ply[ply].color_idx);
-                break;
-            }
-        }
+        SelectPly_UpdatePlyModel(ply, PKIND_NONE, bd->ply[ply].p_kind, bd->ply[ply].color_idx);
 
         if (PLYSEL_DISPLAYCOLORNAME)
         {
@@ -462,8 +443,9 @@ void SelectPly_RiderCreateAll()
             plytext_data->ply = ply;
             plytext_data->t = t;
         }
-
     }
+
+    is_from_settings = 0;
 }
 void SelectPly_RiderCreateThink(GOBJ *g)
 {
@@ -499,86 +481,21 @@ void SelectPly_RiderCreateThink(GOBJ *g)
 
 void SelectPly_OnMinorLoadStart()
 {
+    is_plyview_created = 0;
+
     // clear rider gobj pointers when entering player select
     memset(stc_playerdata, 0, sizeof(PlayerData) * 5);
 }
 CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
+CODEPATCH_HOOKCREATE(0x8002a1c0, "", SelectPly_OnMinorLoadStart, "", 0)
 
-void SelectPly_ShuffleInputCheck()
-{
-    return;
-
-    for (int ply = 0; ply < 4; ply++)
-    {
-        GOBJ *cursor0_gobj = Gm_GetMenuData()->city_select.cursor0_gobj[ply];
-        CitySelectCursor0Data *cd = cursor0_gobj->userdata;
-
-        // if hovering over our own player and we are ready, check to shuffle colors on A press
-        if (cd->ply == ply && cd->selected_state == 0)
-        {
-            int down = Pad_GetDown(ply);
-
-            if (down & PAD_BUTTON_A)
-            {
-                // generate random colors for body, face, and shoes
-                KirbyColor kirby_colors;
-                for (int i = 0; i < KIRBYPART_NUM; i++)
-                {
-                    kirby_colors.model[i].r = HSD_Randi(256);
-                    kirby_colors.model[i].g = HSD_Randi(256);
-                    kirby_colors.model[i].b = HSD_Randi(256);
-                    kirby_colors.model[i].a = 255;
-
-                    // static char *part_names[] = {
-                    //     "body",
-                    //     "face",
-                    //     "shoes",
-                    // };
-
-                    // OSReport("Generated %s color: (%d, %d, %d, %d)\n", part_names[i], rand_colors[i].r, rand_colors[i].g, rand_colors[i].b, rand_colors[i].a);
-                }
-
-                // generate contrasting colors of the main body
-                kirby_colors.bright_kind = RGB_GetContrastColors(kirby_colors.model[KIRBYPART_BODY], 
-                                                                &kirby_colors.contrast_a, 
-                                                                &kirby_colors.contrast_b);
-            
-                // copy to global struct so other data can reference our colors
-                memcpy(&g_ply_kirby_colors[ply], &kirby_colors, sizeof(kirby_colors));
-
-                // apply to model
-                GOBJ *r = Ply_GetRiderGObj(ply);
-                // Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, kirby_colors.model);
-
-                // apply to ply select model
-                CitySelect_UpdatePlayerBoard(ply, PKIND_HMN, 0);
-
-                // play sound effect
-                SFX_Play(FGMMENU_CS_KETTEI); 
-            }
-        }
-    }
-}
-CODEPATCH_HOOKCREATE(0x80037aa4, "", SelectPly_ShuffleInputCheck, "", 0)
-
-void SelectPly_UpdatePlyModel(int ply, int prev_p_kind, int p_kind, int color)
-{
-    if (!PLYSEL_ENABLE)
-        return;
-
-    if (prev_p_kind == PKIND_HMN && p_kind != PKIND_HMN)
-        SelectPly_OnPlayerLeave(ply);
-    else if (prev_p_kind != PKIND_HMN && p_kind == PKIND_HMN)
-        SelectPly_OnPlayerJoin(ply);
-
-    // if showing, update their color
-    if (p_kind != PKIND_NONE)
-        SelectPly_UpdateModelColor(ply, color);
-}
 
 void SelectPly_OnMinorExit()
 {
     if (!PLYSEL_ENABLE)
+        return;
+
+    if (!is_plyview_created)
         return;
 
     void (*Gm_Destroy3DLite)() = (void *)0x8000b884;
@@ -600,39 +517,82 @@ void SelectPly_OnMinorExit()
 }
 CODEPATCH_HOOKCREATE(0x8003b4b8, "", SelectPly_OnMinorExit, "", 0)
 
-void SelectPlyCity_UpdatePlayerFromSettings(int ply)
+void SelectPly_UpdatePlyModel(int ply, int prev_p_kind, int p_kind, int color)
 {
-    CitySelectBoardData *md = stc_scene_menu_common->city_select.board_gobj->userdata;
+    if (!PLYSEL_ENABLE)
+        return;
 
-    // setting prev p_kind to PKIND_NONE so SelectPly_UpdatePlyModel detects a join
-    md->ply[ply].p_kind = PKIND_NONE;
+    if (!is_plyview_created)
+        return;
+
+    GOBJ *r = Ply_GetRiderGObj(ply);
+    if (!r)
+        return;
+
+    GameData *gd = Gm_GetGameData();
+
+    // initialize state when coming from settings
+    if (is_from_settings)
+    {
+        if (p_kind == PKIND_HMN)
+        {
+            // initialize kirby position and rotation
+            SelectPly_OnPlayerJoin(ply);
+
+            // enter wait anim
+            RiderData *rd = r->userdata;
+            if (PLYSEL_USECUSTOMANIM)
+                Rider_CustomWaitEnter(rd);
+            else
+                Rider_WaitEnter(rd);
+        }
+        else
+            SelectPly_OnPlayerLeave(ply);
+    }
+    // update state
+    else
+    {
+        if (prev_p_kind == PKIND_HMN && p_kind != PKIND_HMN)
+            SelectPly_OnPlayerLeave(ply);
+        else if (prev_p_kind != PKIND_HMN && p_kind == PKIND_HMN)
+            SelectPly_OnPlayerJoin(ply);
+    }
+
+    // if showing, update their color
+    if (p_kind == PKIND_HMN)
+        SelectPly_UpdateModelColor(ply, color);
 }
-CODEPATCH_HOOKCREATE(0x80039754, "mr 3,26\n\t", SelectPlyCity_UpdatePlayerFromSettings, "", 0)
+
+void SelectPlyAirRide_SetFromSettings()
+{
+    is_from_settings = Gm_GetGameData()->airride_select_ply.is_enter_from_settings;
+}
+CODEPATCH_HOOKCREATE(0x80028c38, "", SelectPlyAirRide_SetFromSettings, "", 0)
+void SelectPlyCity_SetFromSettings()
+{
+    is_from_settings = Gm_GetGameData()->city_select_ply.is_enter_from_settings;
+}
+CODEPATCH_HOOKCREATE(0x800390a4, "", SelectPlyCity_SetFromSettings, "", 0)
 
 void SelectPly_InitModelView()
 {
     if (!PLYSEL_ENABLE)
         return;
 
-    // to-do, try to ensure this 
     Hoshi_AddPreloadGameFile("RdKirbyMotionSelect.dat", PRELOADHEAPKIND_ALLM, 10);
 
-    CODEPATCH_HOOKAPPLY(0x80037aa4);
-
     CODEPATCH_HOOKAPPLY(0x8003b2d0);
+    CODEPATCH_HOOKAPPLY(0x8002a1c0);
     
     // CODEPATCH_HOOKAPPLY(0x80032304);
     // CODEPATCH_HOOKAPPLY(0x80032f9c);
     
-    // // on player update
-    // CODEPATCH_HOOKAPPLY(0x80159f24);
-    // CODEPATCH_HOOKAPPLY(0x80159f94);
+    // raise from settings flag
+    CODEPATCH_HOOKAPPLY(0x800390a4);
+    CODEPATCH_HOOKAPPLY(0x80028c38);
     
     // on minor exit
     CODEPATCH_HOOKAPPLY(0x8003b4b8);
-    
-    // city select return from settings
-    CODEPATCH_HOOKAPPLY(0x80039754);
 
     // null stage has gravity of -1
     CODEPATCH_REPLACEINSTRUCTION(0x800cebf4, 0xc0028ee8);

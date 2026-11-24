@@ -18,6 +18,8 @@
 #include "code_patch/code_patch.h"
 #include "text_joint/text_joint.h"
 
+#include "hoshi/func.h"
+
 #include "select_ply.h"
 
 #include "wide/wide.h"
@@ -81,6 +83,89 @@ static LightGroup *g_rider_lobj_group_arr[] = {
     0,
 };
 
+static int stc_canvas_idx;
+
+void HSD_Unlocate(HSD_Archive *archive)
+{
+
+    // loop through all pointers
+    u32 *ptr;
+    for (int i = 0; i < archive->header.nb_reloc; i++)
+    {
+        ptr = (u32 *)(archive->data + archive->reloc_info[i].offset); // get ram ptr to dat ptr
+        *ptr -= (u32)archive->data;                                   // sub ram offset
+    }
+
+    // loop through all externs
+    int ext_idx = 0;
+    while (0)
+    {
+        char *ext = Archive_GetExtern(archive, ext_idx++);
+
+        if (ext != NULL)
+        {
+            // find symbol data
+            int offset = -1;
+            for (int i = 0; i < archive->header.nb_extern; i++)
+            {
+                int comparison = strcmp(ext, archive->symbols + archive->extern_info[i].symbol);
+
+                if (comparison == 0)
+                {
+                    offset = archive->extern_info[i].offset;
+                    break;
+                }
+            }
+
+            if (offset == -1)
+                break;
+
+            // revert to dat pointer
+            while (offset != -1U && offset < archive->header.data_size)
+            {
+                offset = *(int *)((int)archive->data + offset);
+
+                // OSReport("next: %x\n", next);
+            }
+        }
+        if (ext == NULL)
+            break;
+    }
+
+    // remove initialized flag
+    archive->flags &= ~0x1;
+
+    return;
+}
+void Preload_PreserveFile(char *file_name)
+{
+    // this function will unlocate a dat file and mark its preload entry as uninitialized
+    // this will allow us to not have to reload this file next time we access the file,
+    // as well as, allow us to shift its contents around in memory.
+    // the file can NOT be in use when calling this function or bad things will happen
+
+    int enable = OSDisableInterrupts();
+
+    PreloadEntry *pe = Preload_GetEntryFromEntrynum(DVDConvertPathToEntrynum(file_name));
+
+    if (pe &&                                             // exists on the table
+        pe->load_state >= PRELOADENTRYSTATE_LOADED &&     // is completely loaded into memory
+        pe->init_kind == PRELOADENTRYINITKIND_INITALIZED) // has been initialized
+    {
+        // OSReport("preserving %s (%p)\n", file_name, pe);
+
+        // DE initialize archive? ROFL
+        HSD_Unlocate(pe->header_data->alloc);
+
+        pe->load_state = PRELOADENTRYSTATE_LOADED;
+        pe->init_kind = PRELOADENTRYINITKIND_REQINIT;
+    }
+
+    OSRestoreInterrupts(enable);
+
+    return;
+}
+
 // kirby state replacement functions
 void Rider_CustomWaitAnim(RiderData *rd)
 {
@@ -123,6 +208,17 @@ void Rider_SelectEntryEnter(RiderData *rd)
 }
 
 // custom player select screen functions
+void SelectPly_UpdateModelColor(int ply, int color)
+{
+    GOBJ *r = Ply_GetRiderGObj(ply);
+
+    if (!r)
+        return;
+
+    // apply color
+    if (color < g_kirby_colors_default_num)
+        Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, color);
+}
 void SelectPlyText_Think(GOBJ *g)
 {
     SelectPlyTextData *gp = g->userdata;
@@ -247,18 +343,32 @@ void SelectPly_CreateModelView()
     Gm_Init3DLite();
     // Effect_Init();
 
-    // ensure RdKirby is loaded
-    lbLoadArchive(0, "RdKirby.dat", stc_rdDataKirby, "rdDataKirby", 0);
-
-    // load custom set of animations
-    lbLoadArchive(0, "RdKirbyMotionSelect.dat", &stc_rdDataKirby[0]->anim[0].rdMotion, "rdMotionKirbySelect", 0);
-
-    
     // create text canvas
-    int canvas_idx;
     if (PLYSEL_DISPLAYCOLORNAME)
-        canvas_idx = Text_CreateCanvas(0, -1, 41, 17, 0, 2, 63, -1);
+        stc_canvas_idx = Text_CreateCanvas(0, -1, 41, 17, 0, 2, 63, -1);
+
+    if (PLYSEL_ASYNCLOAD)
+    {
+        // create gobj that waits until files are loaded then creates riders
+        GOBJ *create_rider_g = GOBJ_EZCreator(0, 0, 0, 
+                                                0, 0, 
+                                                0, 0,
+                                                SelectPly_RiderCreateThink, 0, 
+                                                0, 0, 0);
         
+        // run once now in case all the files are finished loading
+        SelectPly_RiderCreateThink(create_rider_g);
+    }
+    else
+        SelectPly_RiderCreateAll();
+
+}
+
+void SelectPly_RiderCreateAll()
+{
+    lbLoadArchive(0, "RdKirby.dat", &stc_rdDataKirby[RDKIND_KIRBY], "rdDataKirby", 0); // index RdKirby
+    lbLoadArchive(0, "RdKirbyMotionSelect.dat", &stc_rdDataKirby[RDKIND_KIRBY]->anim[0].rdMotion, "rdMotionKirbySelect", 0);   // index custom set of animations
+
     // create riders
     for (int ply = 0; ply < 4; ply++)
     {  
@@ -285,12 +395,40 @@ void SelectPly_CreateModelView()
         PlayerData *pd = &stc_playerdata[ply];
         pd->rider_gobj = r;
 
-        if (PLYSEL_USECUSTOMANIM)
-            ;
-        else
-            Rider_CustomWaitEnter(rd);
+        GOBJ *board_gobj = Gm_GetMenuData()->city_select.board_gobj;
+        CitySelectBoardData *bd = board_gobj->userdata;
 
-        SelectPly_OnPlayerLeave(ply);
+        // decide initial state based on p_kind
+        switch (bd->ply[ply].p_kind)
+        {
+            case(PKIND_NONE):
+            case(PKIND_CPU):
+            case(PKIND_DEMO):
+            case(PKIND_BOSS):
+                SelectPly_OnPlayerLeave(ply);
+                break;
+            case(PKIND_HMN):
+            {
+                SelectPly_OnPlayerJoin(ply);
+                
+                // enter wait anim
+                GOBJ *r = Ply_GetRiderGObj(ply);
+                RiderData *rd = r->userdata;
+                if (PLYSEL_USECUSTOMANIM)
+                {
+                    if (PLYSEL_ASYNCLOAD_KIRBYJOINWAITSTATE)
+                        Rider_CustomWaitEnter(rd);
+                    else
+                        Rider_SelectEntryEnter(rd);
+                }
+                else
+                    Rider_WaitEnter(rd);
+
+                // update model color
+                SelectPly_UpdateModelColor(ply, bd->ply[ply].color_idx);
+                break;
+            }
+        }
 
         if (PLYSEL_DISPLAYCOLORNAME)
         {
@@ -304,32 +442,52 @@ void SelectPly_CreateModelView()
 
             // throw some text on joint 5
             float scale = 1.2;
-            Text *t = Text_CreateText(0, canvas_idx);
+            Text *t = Text_CreateText(0, stc_canvas_idx);
             t->trans = (Vec3){0, 0, 0};
             t->viewport_scale = (Vec2){0.05 * scale, 0.05 * scale};
             t->align = TEXTALIGN_LEFT;
             t->kerning = 1;
             t->use_aspect = 1;
             t->aspect = (Vec2){185, 30};
-            Text_AddSubtext(t, 0, 0, "hello world");
+            Text_AddSubtext(t, 0, 0, "");
 
             plytext_data->ply = ply;
             plytext_data->t = t;
         }
 
     }
+}
+void SelectPly_RiderCreateThink(GOBJ *g)
+{
+    if (PLYSEL_ASYNCLOAD_WAITALL)
+    {
+        if (Preload_GetStatusByFlags(PRELOADFLAG_ALL) != 2)
+            return;
+    }
+    else
+    {
+        PreloadEntry *pe_model = Preload_GetEntryFromEntrynum(DVDConvertPathToEntrynum("RdKirby.dat"));
+        PreloadEntry *pe_motion = Preload_GetEntryFromEntrynum(DVDConvertPathToEntrynum("RdKirbyMotionSelect.dat"));
+        
+        if (!((pe_model && pe_model->load_state >= PRELOADENTRYSTATE_LOADED) && 
+              (pe_motion && pe_motion->load_state >= PRELOADENTRYSTATE_LOADED)))
+            return;
+    }
 
+
+    SelectPly_RiderCreateAll();
+    GObj_Destroy(g);
 }
 
 /////////////////////
 // Game Code Hooks //
 /////////////////////
 
-void SelectPly_OnMinorLoadStart()
-{
-    SelectPly_CreateModelView();
-}
-CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
+// void SelectPly_OnMinorLoadStart()
+// {
+//     SelectPly_CreateModelView();
+// }
+// CODEPATCH_HOOKCREATE(0x8003b2d0, "", SelectPly_OnMinorLoadStart, "", 0)
 
 void SelectPly_ShuffleInputCheck()
 {
@@ -388,23 +546,11 @@ void SelectPly_ShuffleInputCheck()
 }
 CODEPATCH_HOOKCREATE(0x80037aa4, "", SelectPly_ShuffleInputCheck, "", 0)
 
-void SelectPly_UpdateModelColor(int ply, int color)
-{
-    GOBJ *r = Ply_GetRiderGObj(ply);
-
-    if (!r)
-        return;
-
-    // apply color
-    if (color < g_kirby_colors_default_num)
-        Colors_ApplyToModel(r->hsd_object, KIRBYMODEL_RDKIRBY, color);
-}
-
 void SelectPly_UpdatePlyModel(int ply, int prev_p_kind, int p_kind, int color)
 {
-    if (prev_p_kind != PKIND_NONE && p_kind == PKIND_NONE)
+    if (prev_p_kind == PKIND_HMN && p_kind != PKIND_HMN)
         SelectPly_OnPlayerLeave(ply);
-    else if (prev_p_kind == PKIND_NONE && p_kind != PKIND_NONE)
+    else if (prev_p_kind != PKIND_HMN && p_kind == PKIND_HMN)
         SelectPly_OnPlayerJoin(ply);
 
     // if showing, update their color
@@ -419,10 +565,17 @@ void SelectPly_OnMinorExit()
 
     for (int i = 0; i < 4; i++)
     {
-        GObj_Destroy(Ply_GetRiderGObj(i));
-        stc_playerdata[i].rider_gobj = 0;
+        GOBJ *r = Ply_GetRiderGObj(i);
+        if (r)
+        {
+            GObj_Destroy(r);
+            stc_playerdata[i].rider_gobj = 0;
+        }
     }
-    
+
+    // de-locate the files so they can be re-used
+    Preload_PreserveFile("RdKirby.dat");
+    Preload_PreserveFile("RdKirbyMotionSelect.dat");
 }
 CODEPATCH_HOOKCREATE(0x8003b4b8, "", SelectPly_OnMinorExit, "", 0)
 
@@ -435,12 +588,14 @@ void SelectPlyCity_UpdatePlayerFromSettings(int ply)
 }
 CODEPATCH_HOOKCREATE(0x80039754, "mr 3,26\n\t", SelectPlyCity_UpdatePlayerFromSettings, "", 0)
 
-
 void SelectPly_InitModelView()
 {
+    // to-do, try to ensure this 
+    Hoshi_AddPreloadGameFile("RdKirbyMotionSelect.dat", PRELOADHEAPKIND_ALLM, 10);
+
     CODEPATCH_HOOKAPPLY(0x80037aa4);
 
-    CODEPATCH_HOOKAPPLY(0x8003b2d0);
+    // CODEPATCH_HOOKAPPLY(0x8003b2d0);
     
     // CODEPATCH_HOOKAPPLY(0x80032304);
     // CODEPATCH_HOOKAPPLY(0x80032f9c);
@@ -458,5 +613,8 @@ void SelectPly_InitModelView()
     // null stage has gravity of -1
     CODEPATCH_REPLACEINSTRUCTION(0x800cebf4, 0xc0028ee8);
 
+    // increase rider file preload priorities from 4 -> 9 (map files are 8)
+    CODEPATCH_REPLACEINSTRUCTION(0x80190688, 0x39200000 | 9);
+    
     // CODEPATCH_HOOKAPPLY(0x8015a408);
 }

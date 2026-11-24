@@ -245,7 +245,7 @@ void Game_Init()
     // CODEPATCH_REPLACEINSTRUCTION(0x8012a700, 0x60000000);   // null original damage frame lookup
     
     // HUD
-    Hoshi_AddPreloadGameFile("IfAll1cr.dat", PRELOADHEAPKIND_STAY);
+    Hoshi_AddPreloadGameFile("IfAll1cr.dat", PRELOADHEAPKIND_STAY, 1);
     CODEPATCH_HOOKAPPLY(0x80112ccc);                        // IfAll1Xr.dat load
     CODEPATCH_HOOKAPPLY(0x8012107c);                        // Plicon
     CODEPATCH_HOOKAPPLY(0x8011edd8);                        // HP bar

@@ -33,6 +33,7 @@ void On3DLoadEnd()
 
 void OnPlayerSelectLoad()
 {
+    SelectPly_CreateModelView();
     return;
 }
 

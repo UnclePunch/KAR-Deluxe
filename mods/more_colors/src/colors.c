@@ -19,6 +19,11 @@
 
 KirbyColor g_ply_kirby_colors[4];
 
+KirbyColor g_kirby_colors_cpu = {
+    .model[KIRBYPART_BODY] = (GXColor){197, 197, 197},
+    .model[KIRBYPART_BLUSH] = (GXColor){123, 123, 123},
+    .model[KIRBYPART_SHOE] = (GXColor){0, 0, 0},
+};
 KirbyColor g_kirby_colors_default[] = {
     // pink
     {
@@ -618,7 +623,12 @@ void Colors_ApplyToModel(JOBJ *jobj, KirbyModelKind model_kind, int color_idx)
     if (model_kind >= KIRBYMODEL_NUM)
         return;
 
-    KirbyColor *color = &g_kirby_colors_default[color_idx];
+    KirbyColor *color;
+    
+    if (color_idx == -1)
+        color = &g_kirby_colors_cpu;
+    else
+        color = &g_kirby_colors_default[color_idx];
 
     // get the material lookup
     KirbyMaterialLookup *lookup = &kirby_model_mat_lookups[model_kind];

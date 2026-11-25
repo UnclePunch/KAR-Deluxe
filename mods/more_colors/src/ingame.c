@@ -83,7 +83,13 @@ CODEPATCH_HOOKCREATE(0x80112ccc, "", HUD_IndexCustomIfAllFiles, "", 0)
 void HUD_ApplyPliconColors(GOBJ *g)
 {
     HUDElementData *gp = g->userdata;
-    int color_idx = Ply_GetColor(gp->plicon.ply);
+
+    int color_idx;
+    if (Ply_CheckIfCPU(gp->plicon.ply))
+        color_idx = -1;
+    else
+        color_idx = Ply_GetColor(gp->plicon.ply);
+        
     Colors_ApplyToModel(g->hsd_object, KIRBYMODEL_PLICON, color_idx);
 }
 CODEPATCH_HOOKCREATE(0x8012107c, "mr 3,30\n\t", HUD_ApplyPliconColors, "", 0) // init

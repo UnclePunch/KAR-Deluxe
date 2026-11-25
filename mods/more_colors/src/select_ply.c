@@ -365,7 +365,6 @@ void SelectPly_CreateModelView()
     TextCanvas *tc = Text_GetCanvasFromIndex(0, md->text.canvas_idx);
     if (tc)
     {
-        bp();
         GOBJ *tc_g = tc->cam_gobj;
         GObj_DestroyGXLink(tc_g);
         GOBJ_InitCamera(tc_g, tc_g->gx_cb, PLYSEL_TEXT_COBJPRI);

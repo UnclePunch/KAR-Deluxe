@@ -49,10 +49,10 @@ static COBJDesc g_rider_cobj_desc = (COBJDesc){
     .vector = 0,
     .near = 1,
     .far = 1000,
-    .projection_param.ortho.top = PLYSEL_ORTHOCAM_HEIGHT,
-    .projection_param.ortho.bottom = -PLYSEL_ORTHOCAM_HEIGHT,
-    .projection_param.ortho.left = -PLYSEL_ORTHOCAM_WIDTH,
-    .projection_param.ortho.right = PLYSEL_ORTHOCAM_WIDTH,
+    .projection_param.ortho.top = PLYVIEW_ORTHOCAM_HEIGHT,
+    .projection_param.ortho.bottom = -PLYVIEW_ORTHOCAM_HEIGHT,
+    .projection_param.ortho.left = -PLYVIEW_ORTHOCAM_WIDTH,
+    .projection_param.ortho.right = PLYVIEW_ORTHOCAM_WIDTH,
 };
 static LightGroup *g_rider_lobj_group_arr[] = {
     &(LightGroup){
@@ -270,8 +270,8 @@ void SelectPly_OnPlayerJoin(int ply)
     ply_pos.Y = -(ply_pos.Y - (480.f / 2.f));
     // OSReport("ply %d board_ortho_pos %.2f, %.2f\n", ply, ply_pos.X, ply_pos.Y);
 
-    ply_pos.X *= PLYSEL_ORTHOCAM_WIDTH / (640.f / 2.f);
-    ply_pos.Y *= PLYSEL_ORTHOCAM_HEIGHT / (480.f / 2.f);
+    ply_pos.X *= PLYVIEW_ORTHOCAM_WIDTH / (640.f / 2.f);
+    ply_pos.Y *= PLYVIEW_ORTHOCAM_HEIGHT / (480.f / 2.f);
     // OSReport("ply %d board_ortho_pos corrected %.2f, %.2f\n", ply, ply_pos.X, ply_pos.Y);
 
     // adjust X offset per ply
@@ -284,11 +284,11 @@ void SelectPly_OnPlayerJoin(int ply)
 
     void (*Rider_UpdateRotationAndUpVector)(RiderData *rd, Vec3 *rot, Vec3 *up) = (void *)0x801907e8;
     Rider_UpdateRotationAndUpVector(rd, 
-                                    &(Vec3){sin(PLYSEL_KIRBY_ROTATION * x_mult), 0, cos(PLYSEL_KIRBY_ROTATION * x_mult)},
+                                    &(Vec3){sin(PLYVIEW_KIRBY_ROTATION * x_mult), 0, cos(PLYVIEW_KIRBY_ROTATION * x_mult)},
                                     &(Vec3){0, 1, 0});
 
 
-    if (PLYSEL_USECUSTOMANIM)
+    if (PLYVIEW_USECUSTOMANIM)
         Rider_SelectEntryEnter(rd);
     else
         rd->is_hidden = 0;
@@ -303,7 +303,7 @@ void SelectPly_OnPlayerLeave(int ply)
 
     RiderData *rd = r->userdata;
 
-    if (PLYSEL_USECUSTOMANIM)
+    if (PLYVIEW_USECUSTOMANIM)
         Rider_InactiveEnter(rd);
     else
         rd->is_hidden = 1;
@@ -317,10 +317,8 @@ void SelectPly_CreateModelView()
     void (*GmTitle_CreateCObj)() = (void *)0x8013a288;
     void (*GmTitle_CreateLObj)() = (void *)0x8013b2e4;
 
-    if (!PLYSEL_ENABLE)
+    if (!PLYVIEW_ENABLE)
         return;
-
-    bp();
 
     // only in city trial main game and stadium
     if (!((Scene_GetCurrentMajor() == MJRKIND_CITY && 
@@ -345,7 +343,7 @@ void SelectPly_CreateModelView()
                                                         (1 << GAMEGX_RIDER) |
                                                         (1 << GAMEGX_PTCL1) |
                                                         (1 << GAMEGX_PTCL2),
-                                                        6);
+                                                        PLYSEL_VIEW_COBJPRI);
     // adjust for widescreen
     COBJ *c = cam_gobj->hsd_object;
     if (g_wide_export)
@@ -362,11 +360,30 @@ void SelectPly_CreateModelView()
     // Effect_Init();
     is_plyview_created = 1;
 
+    // adjust main menu's text canvas' cobj pri
+    ScMenuCommon *md = Gm_GetMenuData();
+    TextCanvas *tc = Text_GetCanvasFromIndex(0, md->text.canvas_idx);
+    if (tc)
+    {
+        bp();
+        GOBJ *tc_g = tc->cam_gobj;
+        GObj_DestroyGXLink(tc_g);
+        GOBJ_InitCamera(tc_g, tc_g->gx_cb, PLYSEL_TEXT_COBJPRI);
+    }
+
+    // create new cobj to render the menu's option window
+    GOBJ_EZCreator(40, 17, 0, 
+                    0, 0, 
+                    HSD_OBJKIND_COBJ, md->city_select.sobj->cobjdesc[0],
+                    0, 0, 
+                    CObjThink_Common, (1 << PLYSEL_WINDOW_GXLINK),
+                                        PLYSEL_WINDOW_COBJPRI);
+
     // create text canvas
-    if (PLYSEL_DISPLAYCOLORNAME)
+    if (PLYVIEW_DISPLAYCOLORNAME)
         stc_canvas_idx = Text_CreateCanvas(0, -1, 41, 17, 0, 2, 63, -1);
 
-    if (PLYSEL_ASYNCLOAD)
+    if (PLYVIEW_ASYNCLOAD)
     {
         // create gobj that waits until files are loaded then creates riders
         GOBJ *create_rider_g = GOBJ_EZCreator(0, 0, 0, 
@@ -419,7 +436,7 @@ void SelectPly_RiderCreateAll()
         // decide initial state based on p_kind
         SelectPly_UpdatePlyModel(ply, PKIND_NONE, bd->ply[ply].p_kind, bd->ply[ply].color_idx);
 
-        if (PLYSEL_DISPLAYCOLORNAME)
+        if (PLYVIEW_DISPLAYCOLORNAME)
         {
             // create color text updater
             GOBJ *plytext_g = GOBJ_EZCreator(0, 0, 0, 
@@ -449,7 +466,7 @@ void SelectPly_RiderCreateAll()
 }
 void SelectPly_RiderCreateThink(GOBJ *g)
 {
-    if (PLYSEL_ASYNCLOAD_WAITALL)
+    if (PLYVIEW_ASYNCLOAD_WAITALL)
     {
         if (Preload_GetStatusByFlags(PRELOADFLAG_ALL) != 2)
             return;
@@ -492,7 +509,7 @@ CODEPATCH_HOOKCREATE(0x8002a1c0, "", SelectPly_OnMinorLoadStart, "", 0)
 
 void SelectPly_OnMinorExit()
 {
-    if (!PLYSEL_ENABLE)
+    if (!PLYVIEW_ENABLE)
         return;
 
     if (!is_plyview_created)
@@ -519,7 +536,7 @@ CODEPATCH_HOOKCREATE(0x8003b4b8, "", SelectPly_OnMinorExit, "", 0)
 
 void SelectPly_UpdatePlyModel(int ply, int prev_p_kind, int p_kind, int color)
 {
-    if (!PLYSEL_ENABLE)
+    if (!PLYVIEW_ENABLE)
         return;
 
     if (!is_plyview_created)
@@ -541,7 +558,7 @@ void SelectPly_UpdatePlyModel(int ply, int prev_p_kind, int p_kind, int color)
 
             // enter wait anim
             RiderData *rd = r->userdata;
-            if (PLYSEL_USECUSTOMANIM)
+            if (PLYVIEW_USECUSTOMANIM)
                 Rider_CustomWaitEnter(rd);
             else
                 Rider_WaitEnter(rd);
@@ -576,17 +593,18 @@ CODEPATCH_HOOKCREATE(0x800390a4, "", SelectPlyCity_SetFromSettings, "", 0)
 
 void SelectPly_InitModelView()
 {
-    if (!PLYSEL_ENABLE)
+    if (!PLYVIEW_ENABLE)
         return;
 
     Hoshi_AddPreloadGameFile("RdKirbyMotionSelect.dat", PRELOADHEAPKIND_ALLM, 10);
 
+    // On PlayerSelect MinorLoad
     CODEPATCH_HOOKAPPLY(0x8003b2d0);
     CODEPATCH_HOOKAPPLY(0x8002a1c0);
     
-    // CODEPATCH_HOOKAPPLY(0x80032304);
-    // CODEPATCH_HOOKAPPLY(0x80032f9c);
-    
+    // Adjust ScMenSelplyWinCt_scene_models gx_link
+    CODEPATCH_REPLACEINSTRUCTION(0x8015e864, 0x38800000 | PLYSEL_WINDOW_GXLINK);
+
     // raise from settings flag
     CODEPATCH_HOOKAPPLY(0x800390a4);
     CODEPATCH_HOOKAPPLY(0x80028c38);
@@ -599,6 +617,6 @@ void SelectPly_InitModelView()
 
     // increase rider file preload priorities from 4 -> 9 (map files are 8)
     CODEPATCH_REPLACEINSTRUCTION(0x80190688, 0x39200000 | 9);
-    
+
     // CODEPATCH_HOOKAPPLY(0x8015a408);
 }

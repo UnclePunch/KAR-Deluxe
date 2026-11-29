@@ -494,6 +494,36 @@ KirbyMaterialLookup kirby_model_mat_lookups[] = {
             },
         },
     },
+    // DamageP 
+    {
+        .num = 3,
+        .descs = (KirbyTextureDesc[]) {
+            // background
+            {
+                .part_kind = KIRBYPART_BODY,
+                .mat_num = 1,
+                .mats = (KirbyMaterialPath[]){
+                    {.jobj_idx = 2, .dobj_idx = 0, .tobj_idx = 0, .tev_kind = TEVCOLOR_KONST},
+                },
+            },
+            // body
+            {
+                .part_kind = KIRBYPART_BODY,
+                .mat_num = 1,
+                .mats = (KirbyMaterialPath[]){
+                    {.jobj_idx = 2, .dobj_idx = 0, .tobj_idx = 1, .tev_kind = TEVCOLOR_KONST},
+                },
+            },
+            // blush
+            {
+                .part_kind = KIRBYPART_BLUSH,
+                .mat_num = 1,
+                .mats = (KirbyMaterialPath[]){
+                    {.jobj_idx = 2, .dobj_idx = 0, .tobj_idx = 2, .tev_kind = TEVCOLOR_KONST},
+                },
+            },
+        },
+    },
     // Kicon - stadium select
     {
         .num = 2,

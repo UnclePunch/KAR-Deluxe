@@ -29,6 +29,7 @@ typedef enum KirbyModelKind
 {
     KIRBYMODEL_RDKIRBY,
     KIRBYMODEL_PLICON,              // used in 3d scene to indicate player's positions who are outside of view
+    KIRBYMODEL_DAMAGEP,             // shown in-game when kirby gets hit
     KIRBYMODEL_SELSTADIUMKICON,     //
     KIRBYMODEL_MNRESULTSKICON,      //
     KIRBYMODEL_NUM,

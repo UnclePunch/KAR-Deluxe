@@ -56,7 +56,8 @@ typedef struct KirbyColor
     GXColor model[KIRBYPART_NUM];
     GXColor contrast_a;
     GXColor contrast_b;
-    GXColor hud;
+    GXColor select_ply;
+    GXColor game_hud;
 } KirbyColor;
 
 typedef struct RdKirbyColors

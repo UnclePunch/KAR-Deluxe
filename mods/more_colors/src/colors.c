@@ -37,7 +37,8 @@ KirbyColor g_kirby_colors_default[] = {
         },
         .contrast_a = {191, 62, 126, 255},
         .contrast_b = {255, 190, 230, 255},
-        .hud = {255, 82, 168, 255},
+        .select_ply = {255, 82, 168, 255},
+        .game_hud = {255, 170, 202, 255},
     },
     // yellow
     {
@@ -51,7 +52,8 @@ KirbyColor g_kirby_colors_default[] = {
         },
         .contrast_a = {191, 152, 38, 255},
         .contrast_b = {255, 241, 228, 255},
-        .hud = {255, 203, 50, 255},
+        .select_ply = {255, 203, 50, 255},
+        .game_hud = {255, 239, 73, 255},
     },
     // blue
     {
@@ -65,7 +67,8 @@ KirbyColor g_kirby_colors_default[] = {
         },
         .contrast_a = {76, 76, 181, 255},
         .contrast_b = {221, 230, 239, 255},
-        .hud = {101, 101, 242, 255},
+        .select_ply = {101, 101, 242, 255},
+        .game_hud = {77, 198, 247, 255},
     },
     // green
     {
@@ -79,7 +82,8 @@ KirbyColor g_kirby_colors_default[] = {
         },
         .contrast_a = {0, 148, 0, 255},
         .contrast_b = {226, 237, 221, 255},
-        .hud = {0, 198, 0, 255},
+        .select_ply = {0, 198, 0, 255},
+        .game_hud = {158, 235, 105, 255},
     },
     // white
     {
@@ -93,7 +97,8 @@ KirbyColor g_kirby_colors_default[] = {
         },
         .contrast_a = {191, 191, 191, 255},
         .contrast_b = {203, 203, 203, 255},
-        .hud = {255, 255, 255, 255},
+        .select_ply = {255, 255, 255, 255},
+        .game_hud = {235, 235, 235, 255},
     },
     // purple
     {
@@ -107,7 +112,8 @@ KirbyColor g_kirby_colors_default[] = {
         },
         .contrast_a = {133, 57, 152, 255},
         .contrast_b = {244, 243, 255, 255},
-        .hud = {178, 76, 203, 255},
+        .select_ply = {178, 76, 203, 255},
+        .game_hud = {235, 109, 255, 255},
     },
     // brown
     {
@@ -121,7 +127,8 @@ KirbyColor g_kirby_colors_default[] = {
         },
         .contrast_a = {117, 73, 39, 255},
         .contrast_b = {255, 243, 240, 255},
-        .hud = {157, 97, 53, 255},
+        .select_ply = {157, 97, 53, 255},
+        .game_hud = {150, 97, 77, 255},
     },
     // red
     {
@@ -135,7 +142,8 @@ KirbyColor g_kirby_colors_default[] = {
         },
         .contrast_a = {162, 47, 47, 255},
         .contrast_b = {255, 228, 228, 255},
-        .hud = {216, 63, 63, 255},
+        .select_ply = {216, 63, 63, 255},
+        .game_hud = {255, 93, 101, 255},
     },
     // carbon
     {
@@ -743,7 +751,8 @@ void Colors_ApplyPatches()
                                                     &colors->contrast_a, 
                                                     &colors->contrast_b);
 
-        colors->hud = colors->model[KIRBYPART_BODY];
+        colors->game_hud = colors->model[KIRBYPART_BODY];
+        colors->select_ply = colors->model[KIRBYPART_BODY];
     }
 
     AirRideSelect_Init();

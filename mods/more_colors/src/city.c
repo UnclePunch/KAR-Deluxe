@@ -55,7 +55,7 @@ void CitySelect_UpdatePlayerBoardCustom(int ply, PKind p_kind, int color_idx)
         };
 
     // copy colors to struct
-    stc_col_desc[0].col = &colors->hud;
+    stc_col_desc[0].col = &colors->select_ply;
     stc_col_desc[1].col = &colors->contrast_a;
     stc_col_desc[2].col = &colors->contrast_b;
     stc_col_desc[3].col = &colors->contrast_b;
@@ -115,13 +115,13 @@ void CitySelect_Cursor0Think(GOBJ *g)
     GXColor col_start, col_end, col_cur;
     if (cd->x1d == 0)
     {
-        col_start = colors->hud;
+        col_start = colors->select_ply;
         col_end = colors->contrast_a;
     }
     else
     {
         col_start = colors->contrast_a;
-        col_end = colors->hud;
+        col_end = colors->select_ply;
     }
 
     // lerp colors
@@ -146,7 +146,7 @@ void CitySelect_Cursor1Update(int ply, int color_idx)
 
         // JObj_SetFrameAndRate(cd->background_jobj, color_idx, 0);
 
-        Select_SetUIColor(j, 3, 0, g_kirby_colors_default[color_idx].hud);
+        Select_SetUIColor(j, 3, 0, g_kirby_colors_default[color_idx].select_ply);
     }
 
     return;
@@ -190,13 +190,13 @@ void CitySelect_Cursor5Think(GOBJ *g)
     GXColor col_start, col_end, col_cur;
     if (cd->x1d == 0)
     {
-        col_start = colors->hud;
+        col_start = colors->select_ply;
         col_end = colors->contrast_a;
     }
     else
     {
         col_start = colors->contrast_a;
-        col_end = colors->hud;
+        col_end = colors->select_ply;
     }
 
     // lerp colors
@@ -236,7 +236,7 @@ void CitySelect_Cursor6Think(GOBJ *g)
     KirbyColor *colors = &g_kirby_colors_default[cd->color];
 
     // update color
-    Select_SetUIColor(cj, 2, 0, colors->hud); // fill
+    Select_SetUIColor(cj, 2, 0, colors->select_ply); // fill
     
     // text color
     GXColor text_color = (colors->bright_kind == BRIGHTKIND_LIGHT) ? (GXColor){0, 0, 0, 255} : (GXColor){255, 255, 255, 255};

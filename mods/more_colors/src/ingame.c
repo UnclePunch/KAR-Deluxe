@@ -43,7 +43,7 @@ void Machine_GetArrowColor(GOBJ *rider_gobj, GXColor *out)
 {
     RiderData *rp = rider_gobj->userdata;
 
-    *out = g_kirby_colors_default[Select_ColorToAnim(rp->color_idx)].hud;
+    *out = g_kirby_colors_default[Select_ColorToAnim(rp->color_idx)].game_hud;
 }
 
 /////////
@@ -112,7 +112,7 @@ void HUD_ApplyMapkirby4Color(GOBJ *hud_g, int ply)
     if (!Ply_CheckIfCPU(ply) && Ply_GetRiderKind2(ply) == RDKIND_KIRBY)
     {
         // change color
-        Select_SetUIColor(hud_g->hsd_object, 0, 0, g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud);
+        Select_SetUIColor(hud_g->hsd_object, 0, 0, g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].game_hud);
     }
 
     return;
@@ -124,7 +124,7 @@ void HUD_SetHPBarColor(HUDElementData *hd)
     if (Ply_GetRiderKind2(hd->ply) != RDKIND_KIRBY)
         return;
 
-    Select_SetUIColor(hd->hp_bar.kirby_jobj, 0, 0, g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(hd->ply))].hud);
+    Select_SetUIColor(hd->hp_bar.kirby_jobj, 0, 0, g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(hd->ply))].game_hud);
 }
 CODEPATCH_HOOKCREATE(0x8011edd8, "mr 3,30\n\t", HUD_SetHPBarColor, "", 0x8011ee00)
 
@@ -135,7 +135,7 @@ void HUD_SetMapIconColor(int ply, JOBJ *j)
     if (Ply_CheckIfCPU(ply))
         color = stc_cpu_ui_color;
     else
-        color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
+        color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].game_hud;
 
     Select_SetUIColor(j, 0, 0, color);
 }
@@ -146,16 +146,19 @@ CODEPATCH_HOOKCREATE(0x8011dc70, "mr 3,31\n\t"
                                  "mr 4,30\n\t",
                      HUD_SetMapIconColor, "", 0)
 
-void HUD_SetPlyNm2Color(JOBJ *j, int color_idx)
+void HUD_SetPlyNm2Color(int ply, JOBJ *j, int color_idx)
 {
     KirbyColor *color = &g_kirby_colors_default[color_idx]; 
 
-    Select_SetUIColor(j, 1, 0, color->hud);  // kirby face
-    Select_SetUIColor(j, 2, 0, color->hud); // numbers
-    Select_SetUIColor(j, 2, 1, color->hud); // numbers
+    if (Ply_GetRiderKind2(ply) == RDKIND_KIRBY)
+        Select_SetUIColor(j, 1, 0, color->game_hud);  // kirby face
+
+    Select_SetUIColor(j, 2, 0, color->game_hud); // numbers
+    Select_SetUIColor(j, 2, 1, color->game_hud); // numbers
 }
-CODEPATCH_HOOKCREATE(0x80126284, "lwz 3, 0x28 (29)\n\t"
-                                 "mr 4,28\n\t",
+CODEPATCH_HOOKCREATE(0x80126284, "mr 3, 26\n\t"
+                                 "lwz 4, 0x28 (29)\n\t"
+                                 "mr 5,28\n\t",
                      HUD_SetPlyNm2Color, "", 0)
 
 void HUD_SetPlyNumColor(int ply, JOBJ *j)
@@ -165,7 +168,7 @@ void HUD_SetPlyNumColor(int ply, JOBJ *j)
     if (Ply_CheckIfCPU(ply))
         color = stc_cpu_ui_color;
     else
-        color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
+        color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].game_hud;
 
     Select_SetUIColor(j, 0, 0, color);
 }
@@ -180,7 +183,7 @@ void HUD_SetKirbyWalkColor(int ply, JOBJ *j)
     if (Ply_CheckIfCPU(ply))
         color = stc_cpu_ui_color;
     else
-        color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].hud;
+        color = g_kirby_colors_default[Select_ColorToAnim(Ply_GetColor(ply))].game_hud;
 
     Select_SetUIColor(j, 0, 1, color);
 }

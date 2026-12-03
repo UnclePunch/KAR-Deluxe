@@ -1,6 +1,7 @@
 #include "text.h"
 #include "os.h"
 #include "hsd.h"
+#include "inline.h"
 
 #include "hoshi/screen_cam.h"
 #include "wide.h"

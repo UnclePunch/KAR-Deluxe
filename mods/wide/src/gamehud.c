@@ -3,6 +3,12 @@
 #include "os.h"
 #include "hsd.h"
 #include "hud.h"
+#include "camera.h"
+#include "scene.h"
+#include "game.h"
+#include "inline.h"
+
+#include <string.h>
 
 #include "wide.h"
 #include "gamehud.h"
@@ -530,7 +536,7 @@ void HUDAdjust_RightBottomAlign(GOBJ *g)
     HUDAdjust_Element(g, 0, WIDEHUD_GAME, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
 }
 CODEPATCH_HOOKCREATE(0x80118e70, "mr 3,28\n\t", HUDAdjust_RightBottomAlign, "", 0)
-CODEPATCH_HOOKCREATE(0x801181d4, "mr 3,27\n\t", HUDAdjust_RightBottomAlign, "", 0) // speedometer outer
+CODEPATCH_HOOKCREATE(0x801181c8, "mr 3,27\n\t", HUDAdjust_RightBottomAlign, "", 0) // speedometer outer
 CODEPATCH_HOOKCREATE(0x801242e4, "mr 3,28\n\t", HUDAdjust_RightBottomAlign, "", 0) // speedometer dead
 CODEPATCH_HOOKCREATE(0x80119c20, "mr 3,26\n\t", HUDAdjust_RightBottomAlign, "", 0)
 CODEPATCH_HOOKCREATE(0x8011a060, "mr 3,26\n\t", HUDAdjust_RightBottomAlign, "", 0)
@@ -1106,7 +1112,7 @@ void HUDAdjust_Init()
 
     // adjust speedometer hud
     CODEPATCH_HOOKAPPLY(0x80119c20);
-    CODEPATCH_HOOKAPPLY(0x801181d4); // speedometer outer 
+    CODEPATCH_HOOKAPPLY(0x801181c8); // speedometer outer 
     CODEPATCH_HOOKAPPLY(0x80118e70);
     CODEPATCH_HOOKAPPLY(0x8011a060);
     CODEPATCH_HOOKAPPLY(0x80123e18);

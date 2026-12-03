@@ -188,42 +188,47 @@ CODEPATCH_HOOKCREATE(0x80124670, "mr 3,26\n\t"
                                  "mr 4,29\n\t",
                      HUD_SetKirbyWalkColor, "", 0)
 
-void HUD_GetDamagePFrame(int attacker_ply, RiderKind victim_kind, int victim_color_idx)
+// DamageP
+static RiderKind damagep_rider_kind = -1;           // global variable accessed when creating DamageP because it isnt passed
+static int damagep_rider_color = -1;                // global variable accessed when creating DamageP because it isnt passed
+
+extern void HUD_CreatePlyDamageP_Orig(int ply, RiderKind kind, int color_idx);
+__asm__(
+    ".section .text\n"
+    ".balign 4\n"
+    ".globl HUD_CreatePlyDamageP \n"
+    ".type  HUD_CreatePlyDamageP_Orig, @function\n"
+    "HUD_CreatePlyDamageP_Orig:\n"
+    "    stwu	1, -0x0010 (1)\n"      // the original first instruction
+    "    b    HUD_CreatePlyDamageP+4\n"
+    ".size HUD_CreatePlyDamageP_Orig, .-HUD_CreatePlyDamageP_Orig\n"
+);
+void HUD_CreatePlyDamageP_Hijack(int ply, RiderKind kind, int color_idx)
 {
-    static void (*HUD_CreateDamageP)(int attacker_ply, int r4, int frame) = (void *)0x80113f10;
-    static u8 *stc_DamageP_frame_lookup = (u8 *)0x804a91e0;
+    // remember rider_kind and color so we can reference this information when creating DamageP
+    damagep_rider_kind = kind;          
+    damagep_rider_color = color_idx;
 
-    int frame;
+    HUD_CreatePlyDamageP_Orig(ply, kind, color_idx);
 
-    // custom color
-    if (victim_color_idx > 7)
-        frame = victim_kind * 50 + victim_color_idx; // each rider has 50 colors, simple
-    // original color
+    damagep_rider_kind = -1;        // null
+}
+
+JOBJSet **HUD_GetCustomDamagePJObjSet(JOBJSet **set_in)
+{
+    if (damagep_rider_kind == RDKIND_KIRBY)
+        return g_ScInfDamageP_scene_models;
     else
-    {
-        // vanilla riders' damage icons have a stride of 10, so get the original index
-        int index = victim_kind * 10 + victim_color_idx;
-
-        // the textures are not directly mapped to the color index, so lookup the correct frame using a dol struct... (8012a6f4)
-        int vanilla_frame = stc_DamageP_frame_lookup[index];
-
-        // finally convert this vanilla frame index to an index in our IfAllMoreColors texanim, where the stride is 50
-        frame = vanilla_frame - (victim_kind * 10) + (victim_kind * 50);
-    }
-
-    // OSReport("DamageP: displaying texture %d\n", frame);
-
-    HUD_CreateDamageP(attacker_ply, 0, frame);
-
-    return;
+        return set_in;
 }
-
-JOBJSet **HUD_GetCustomDamagePJObjSet()
-{
-    return g_ScInfDamageP_scene_models;
-}
-CODEPATCH_HOOKCREATE(0x8012a6fc, "", HUD_GetCustomDamagePJObjSet, "mr 30,3\n\t" 
+CODEPATCH_HOOKCREATE(0x8012a6fc, "mr 3,30\n\t", HUD_GetCustomDamagePJObjSet, "mr 30,3\n\t" 
                                                                   "lis 3, 0x804B\n\t", 0)
+void HUD_ApplyCustomDamagePColors(GOBJ *g)
+{
+    if (damagep_rider_kind == RDKIND_KIRBY)
+        Colors_ApplyToModel(g->hsd_object, KIRBYMODEL_DAMAGEP, damagep_rider_color);
+}
+CODEPATCH_HOOKCREATE(0x8012a94c, "mr 3,31\n\t", HUD_ApplyCustomDamagePColors, "", 0)
 
 void Game_Init()
 {
@@ -262,9 +267,11 @@ void Game_Init()
     CODEPATCH_HOOKAPPLY(0x80124670);                        // KirbyWalk
 
     CODEPATCH_HOOKAPPLY(0x8012a6fc);                        // get custom DamageP_scene_models
+    CODEPATCH_HOOKAPPLY(0x8012a94c);                        // apply custom DamageP_scene_models colors
     CODEPATCH_HOOKAPPLY(0x80120f10);                        // get custom Plicon_scene_models
     CODEPATCH_HOOKAPPLY(0x80126948);                        // get custom ScInfMapkirby4_scene_models
     CODEPATCH_HOOKAPPLY(0x80126a0c);                        // set ScInfMapkirby4 color
+    CODEPATCH_REPLACEFUNC(HUD_CreatePlyDamageP, HUD_CreatePlyDamageP_Hijack);
 
     // HUD/
     /*

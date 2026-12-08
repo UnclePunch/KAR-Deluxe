@@ -4,6 +4,7 @@
 #include "hud.h"
 #include "inline.h"
 
+#include "gamehud.h"
 #include "wide.h"
 #include "menu.h"
 
@@ -139,7 +140,8 @@ void MnRadar_AdjustScMenRadarctIcon(GOBJ *g, int ply)
 
     HUDAdjust_Element(g,
                         0,
-                        WIDEHUD_MNRADAR,
+                        false,
+                        SPLITKIND_MNRADAR,
                         WIDEALIGN_LEFT,
                         radar_ply_y_aligns[gp->ply]);
 }
@@ -150,7 +152,8 @@ void MnRadar_AdjustScMenRadarctLoading(GOBJ *g)
 {
     HUDAdjust_Element(g,
                         0,
-                        WIDEHUD_NONE,
+                        false,
+                        SPLITKIND_NONE,
                         WIDEALIGN_RIGHT,
                         HEIGHTALIGN_CENTER);
 }

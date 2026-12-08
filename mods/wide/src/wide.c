@@ -297,7 +297,9 @@ COBJDesc desc = {
 void Wide_CreatePillarbox()
 {
     MinorKind minor_kind = Scene_GetCurrentMinor();
-    if (minor_kind == MNRKIND_3D || minor_kind == MNRKIND_MAINMENU)
+    int is_pillarbox = (minor_kind == MNRKIND_CITYRESULT || minor_kind == MNRKIND_TITLESCREEN);
+
+    if (!is_pillarbox)
         return;
 
     int gx_link = HOSHI_SCREENCAM_GXLINK - 1;

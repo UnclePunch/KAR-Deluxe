@@ -43,7 +43,7 @@ void OnSaveLoaded()
 
 void OnSceneChange()
 {
-    // Wide_CreatePillarbox();
+    Wide_CreatePillarbox();
 }
 void On3DLoadStart()
 {

@@ -111,15 +111,15 @@ void PlyCam_GetScissor(int view_index, CamScissor *out)
     switch (plyview_num)
     {
         case (1):
-        PlyCam_GetFullscreenScissor(out);
-        break;
+            PlyCam_GetFullscreenScissor(out);
+            break;
         case (2):
-        PlyCam_Get2PScissor(view_index, out);
-        break;
+            PlyCam_Get2PScissor(view_index, out);
+            break;
         case (3):
         case (4):
-        PlyCam_Get4PScissor(view_index, out);
-        break;
+            PlyCam_Get4PScissor(view_index, out);
+            break;
     }
 }
 void PlyCam_GetOriginalViewport(int view_index, CamScissor *out)
@@ -261,8 +261,8 @@ void Camera_AdjustWidth(WideAlign align, float left_in, float right_in, float *l
 {
     float aspect_mult = Wide_GetAspectMult();
     
-    float edge_x = 0;
     float width = 640.f;
+    float edge_x = 0;
     if (aspect_mult > 1.33333333333)
     {
         width = (640.f * 1.33333333333) / aspect_mult;
@@ -297,7 +297,6 @@ void Camera_AdjustWidth(WideAlign align, float left_in, float right_in, float *l
         case (WIDEALIGN_LEFT):
         case (WIDEALIGN_RIGHT):
         {
-
             float inverse_scale = Wide_GetInverseScale();
             // OSReport("inverse_scale: %.2f\n", inverse_scale);
 
@@ -306,10 +305,10 @@ void Camera_AdjustWidth(WideAlign align, float left_in, float right_in, float *l
                 *left_out = edge_x + (left_in * inverse_scale);
                 *right_out = edge_x + (right_in * inverse_scale);
             }
-            else
+            else if (align == WIDEALIGN_RIGHT)
             {
-                *left_out = edge_x + (640 - (640 - left_in) * inverse_scale);
-                *right_out = edge_x + (640 - (640 - right_in) * inverse_scale);
+                *left_out = (edge_x + width) - (640 - left_in) * inverse_scale;
+                *right_out = (edge_x + width) - (640 - right_in) * inverse_scale;
             }
 
             break;
@@ -353,24 +352,27 @@ void HUD_PixelToPos(u16 x, u16 y, float mult, Vec2 *out)
     out->Y = -(((float)y / 480.f) * ORIG_HEIGHT - (ORIG_HEIGHT / 2));
 }
 
-void HUDAdjust_Element(GOBJ *g, int joint_index, WideHUDKind hud_kind, WideAlign x_align, HeightAlign y_align)
+void HUDAdjust_Element(GOBJ *g, int joint_index, int is_offset, SplitscreenKind split_kind, WideAlign x_align, HeightAlign y_align)
 {
     Game3dData *g3d = Gm_Get3dData();
 
+    JOBJ *j = (joint_index == 0) ? g->hsd_object : JObj_GetIndex(g->hsd_object, joint_index);
+
+    int is_split = (split_kind != SPLITKIND_NONE) && (Gm_GetPlyViewNum() > 1);       // ideally the PixelToPos function would work for splitscreen configs, this will do for now
     Vec3 pos_offset = (Vec3){0, 0, 0};
-    
     CamScissor splitscreen_viewport, orig_viewport;
 
-    switch (hud_kind)
+    // get pos offset for this type of HUD element
+    switch (split_kind)
     {
-        case (WIDEHUD_NONE):
+        case (SPLITKIND_NONE):
         {
             // no splitscreen, so use fullscreen for both
             PlyCam_GetFullscreenScissor(&splitscreen_viewport);
             PlyCam_GetFullscreenScissor(&orig_viewport);
             break;
         }
-        case (WIDEHUD_GAME):
+        case (SPLITKIND_GAME):
         {
             // in-game HUD adjustment w/ splitscreen
 
@@ -379,16 +381,16 @@ void HUDAdjust_Element(GOBJ *g, int joint_index, WideHUDKind hud_kind, WideAlign
             PlyCam_GetScissor(gp->ply, &splitscreen_viewport);
             PlyCam_GetOriginalViewport(gp->ply, &orig_viewport);
 
+            if (!is_split)
+                break;
+
             // get plyview offset
             switch (gp->kind)
             {
                 default:
                 {
-                    if (Gm_GetPlyViewNum() > 1)
-                    {
-                        HUDElementData *pos_data = g3d->plyview_pos_gobj->userdata;
-                        pos_offset = pos_data->ply_hud.pos[gp->ply];
-                    }
+                    HUDElementData *pos_data = g3d->plyview_pos_gobj->userdata;
+                    pos_offset = pos_data->ply_hud.pos[gp->ply];
                     break;
                 }
                 case (HUDKIND_CITYSTATBG):
@@ -402,7 +404,7 @@ void HUDAdjust_Element(GOBJ *g, int joint_index, WideHUDKind hud_kind, WideAlign
     
             break;
         }
-        case (WIDEHUD_MNRADAR):
+        case (SPLITKIND_MNRADAR):
         {
             MnRadarCtIconData *gp = g->userdata;
 
@@ -414,7 +416,13 @@ void HUDAdjust_Element(GOBJ *g, int joint_index, WideHUDKind hud_kind, WideAlign
 
             break;
         }
-    
+    }
+
+    // add to existing postion
+    if (is_offset)
+    {
+        pos_offset.X += j->trans.X;
+        pos_offset.Y += j->trans.Y;
     }
 
     // we're going to get an original pixel coord and a new pixel coord.
@@ -467,9 +475,9 @@ void HUDAdjust_Element(GOBJ *g, int joint_index, WideHUDKind hud_kind, WideAlign
     Vec2 new_corner_pos;
     HUD_PixelToPos(new_x_pixel, 
                     new_y_pixel,
-                    Wide_GetAspectMultLimited(),
+                    (is_split) ? Wide_GetAspectMult() : Wide_GetAspectMultLimited(),
                     &new_corner_pos);
-    
+
     OSReport("orig_corner_pos.X: %.2f\n", orig_corner_pos.X);
     OSReport("orig_corner_pos.Y: %.2f\n", orig_corner_pos.Y);
     OSReport("new_corner_pos.X: %.2f\n", new_corner_pos.X);
@@ -477,11 +485,9 @@ void HUDAdjust_Element(GOBJ *g, int joint_index, WideHUDKind hud_kind, WideAlign
     OSReport("plyview_pos_offset->X: %.2f\n", pos_offset.X);
     OSReport("plyview_pos_offset->Y: %.2f\n", pos_offset.Y);
 
-    JOBJ *j = (joint_index == 0) ? g->hsd_object : JObj_GetIndex(g->hsd_object, joint_index);
+    float new_x = pos_offset.X + (new_corner_pos.X - orig_corner_pos.X);
+    float new_y = pos_offset.Y + (new_corner_pos.Y - orig_corner_pos.Y);
 
-    float new_x = new_corner_pos.X + (pos_offset.X - orig_corner_pos.X);
-    float new_y = new_corner_pos.Y + (pos_offset.Y - orig_corner_pos.Y);
-    
     OSReport("x pos: %.2f -> %.2f\n", j->trans.X, new_x);
     OSReport("y pos: %.2f -> %.2f\n", j->trans.Y, new_y);
 
@@ -529,11 +535,11 @@ void HUDAdjust_Camera(COBJ *c)
 // right side elements
 void HUDAdjust_RightTopAlign(GOBJ *g)
 {
-    HUDAdjust_Element(g, 0, WIDEHUD_GAME, WIDEALIGN_RIGHT, HEIGHTALIGN_TOP);
+    HUDAdjust_Element(g, 0, false, SPLITKIND_GAME, WIDEALIGN_RIGHT, HEIGHTALIGN_TOP);
 }
 void HUDAdjust_RightBottomAlign(GOBJ *g)
 {
-    HUDAdjust_Element(g, 0, WIDEHUD_GAME, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
+    HUDAdjust_Element(g, 0, false, SPLITKIND_GAME, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
 }
 CODEPATCH_HOOKCREATE(0x80118e70, "mr 3,28\n\t", HUDAdjust_RightBottomAlign, "", 0)
 CODEPATCH_HOOKCREATE(0x801181c8, "mr 3,27\n\t", HUDAdjust_RightBottomAlign, "", 0) // speedometer outer
@@ -544,15 +550,16 @@ CODEPATCH_HOOKCREATE(0x80123e18, "mr 3,30\n\t", HUDAdjust_RightBottomAlign, "", 
 CODEPATCH_HOOKCREATE(0x80124650, "mr 3,30\n\t", HUDAdjust_RightBottomAlign, "", 0) // kirby walk speedometer
 CODEPATCH_HOOKCREATE(0x80128004, "mr 3,29\n\t", HUDAdjust_RightTopAlign, "", 0)     // event compass
 CODEPATCH_HOOKCREATE(0x8011ae08, "mr 3,28\n\t", HUDAdjust_RightTopAlign, "", 0)     // air ride lap num
+CODEPATCH_HOOKCREATE(0x8012e964, "mr 3,29\n\t", HUDAdjust_RightTopAlign, "", 0) // kirby melee points
 
 // left side elements
 void HUDAdjust_LeftTopAlign(GOBJ *g)
 {
-    HUDAdjust_Element(g, 0, WIDEHUD_GAME, WIDEALIGN_LEFT, HEIGHTALIGN_TOP);
+    HUDAdjust_Element(g, 0, false, SPLITKIND_GAME, WIDEALIGN_LEFT, HEIGHTALIGN_TOP);
 }
 void HUDAdjust_LeftBottomAlign(GOBJ *g)
 {
-    HUDAdjust_Element(g, 0, WIDEHUD_GAME, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
+    HUDAdjust_Element(g, 0, false, SPLITKIND_GAME, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
 }
 CODEPATCH_HOOKCREATE(0x8012b650, "mr 3,30\n\t", HUDAdjust_LeftTopAlign, "", 0)
 CODEPATCH_HOOKCREATE(0x801260fc, "mr 3,29\n\t", HUDAdjust_LeftBottomAlign, "", 0) // plynum2
@@ -560,11 +567,19 @@ CODEPATCH_HOOKCREATE(0x8012a94c, "mr 3,31\n\t", HUDAdjust_LeftTopAlign, "", 0) /
 CODEPATCH_HOOKCREATE(0x8011a4dc, "mr 29,3\n\t" "mr 3,28\n\t", HUDAdjust_LeftTopAlign, "b 0x8\n\t", 0) // placement number
 CODEPATCH_HOOKCREATE(0x80130084, "mr 3,30\n\t", HUDAdjust_LeftTopAlign, "", 0) // target flight points
 CODEPATCH_HOOKCREATE(0x8012fb74, "mr 3,29\n\t", HUDAdjust_LeftTopAlign, "", 0) // high jump previous points
-CODEPATCH_HOOKCREATE(0x8012e964, "mr 3,29\n\t", HUDAdjust_LeftTopAlign, "", 0) // kirby melee points
 CODEPATCH_HOOKCREATE(0x801306ec, "mr 3,29\n\t", HUDAdjust_LeftTopAlign, "li 0, 0\t\n", 0) // destruction derby points
 CODEPATCH_HOOKCREATE(0x8012a350, "mr 3,30\n\t", HUDAdjust_LeftTopAlign, "", 0) // opponent finish
 CODEPATCH_HOOKCREATE(0x8011bdc0, "mr 3,29\n\t", HUDAdjust_LeftTopAlign, "", 0) // stadium race record 1
 CODEPATCH_HOOKCREATE(0x8011b7c0, "mr 3,30\n\t", HUDAdjust_LeftTopAlign, "", 0) // stadium race record 2
+
+// centered elements (mainly done to adjust elements if the splitscreen config changes)
+void HUDAdjust_CenterAlign(GOBJ *g)
+{
+    HUDAdjust_Element(g, 0, false, SPLITKIND_GAME, WIDEALIGN_CENTER, HEIGHTALIGN_CENTER);
+}
+CODEPATCH_HOOKCREATE(0x80131154, "mr 3,30\n\t", HUDAdjust_CenterAlign, "", 0) // air glider countdown
+CODEPATCH_HOOKCREATE(0x8012f438, "mr 3,29\n\t", HUDAdjust_CenterAlign, "", 0) // air glider score on landing
+CODEPATCH_HOOKCREATE(0x80130e54, "mr 3,30\n\t", HUDAdjust_CenterAlign, "", 0) // retire KO element
 
 void HUDAdjust_AirGliderHUD(int ply)
 {
@@ -575,15 +590,18 @@ void HUDAdjust_AirGliderHUD(int ply)
     
     if (score_gobj)
     {
-        if (Ply_IsViewOn(ply))
-            HUDAdjust_RightBottomAlign(score_gobj);
-        else
-            HUDAdjust_LeftTopAlign(score_gobj);
+        WideAlign wide_align;
+        HeightAlign height_align;
+        int is_offset;
+
+        if (Ply_IsViewOn(ply)) { wide_align = WIDEALIGN_RIGHT; height_align = HEIGHTALIGN_TOP; is_offset = false; }
+        else { wide_align = WIDEALIGN_LEFT; height_align = HEIGHTALIGN_BOTTOM; is_offset = true; }
+    
+        HUDAdjust_Element(score_gobj, 0, is_offset, SPLITKIND_GAME, wide_align, height_align);
     }
 
     if (machineicon_gobj)
-        HUDAdjust_LeftTopAlign(machineicon_gobj);
-
+        HUDAdjust_Element(machineicon_gobj, 0, true, SPLITKIND_GAME, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
 }
 CODEPATCH_HOOKCREATE(0x8012d324, "mr 3,26\n\t", HUDAdjust_AirGliderHUD, "", 0) // flight distance opponent
 
@@ -596,14 +614,18 @@ void HUDAdjust_HighJumpHUD(int ply)
     
     if (score_gobj)
     {
-        if (Ply_IsViewOn(ply))
-            HUDAdjust_RightBottomAlign(score_gobj);
-        else
-            HUDAdjust_LeftTopAlign(score_gobj);
+        WideAlign wide_align;
+        HeightAlign height_align;
+        int is_offset;
+
+        if (Ply_IsViewOn(ply)) { wide_align = WIDEALIGN_RIGHT; height_align = HEIGHTALIGN_TOP; is_offset = false; }
+        else { wide_align = WIDEALIGN_LEFT; height_align = HEIGHTALIGN_BOTTOM; is_offset = true; }
+    
+        HUDAdjust_Element(score_gobj, 0, is_offset, SPLITKIND_GAME, wide_align, height_align);
     }
 
     if (machineicon_gobj)
-        HUDAdjust_LeftTopAlign(machineicon_gobj);
+        HUDAdjust_Element(machineicon_gobj, 0, true, SPLITKIND_GAME, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
 
 }
 CODEPATCH_HOOKCREATE(0x8012c4dc, "mr 3,26\n\t", HUDAdjust_HighJumpHUD, "", 0) // flight distance opponent
@@ -624,7 +646,7 @@ void HUDAdjust_PauseStats(GOBJ *g)
         height_align = HEIGHTALIGN_CENTER;
     }
     
-    HUDAdjust_Element(g, 0, WIDEHUD_NONE, wide_align, height_align);
+    HUDAdjust_Element(g, 0, false, SPLITKIND_GAME, wide_align, height_align);
 }
 CODEPATCH_HOOKCREATE(0x80128d4c, "mr 3,29\n\t", HUDAdjust_PauseStats, "", 0)
 void HUDAdjust_CityPauseOptions(GOBJ *g)
@@ -634,11 +656,11 @@ void HUDAdjust_CityPauseOptions(GOBJ *g)
     if (view_num == 1)
     {
         // line
-        HUDAdjust_Element(g, 1, WIDEHUD_NONE, WIDEALIGN_LEFT, HEIGHTALIGN_TOP);
+        HUDAdjust_Element(g, 1, false, SPLITKIND_NONE, WIDEALIGN_LEFT, HEIGHTALIGN_TOP);
         // options
-        HUDAdjust_Element(g, 2, WIDEHUD_NONE, WIDEALIGN_RIGHT, HEIGHTALIGN_TOP);
+        HUDAdjust_Element(g, 2, false, SPLITKIND_NONE, WIDEALIGN_RIGHT, HEIGHTALIGN_TOP);
         // player indicator
-        HUDAdjust_Element(g, 6, WIDEHUD_NONE, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
+        HUDAdjust_Element(g, 6, true, SPLITKIND_NONE, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
     }
     else if (view_num == 2 && g_is_ply_viewport_2_vertical)
     {
@@ -659,18 +681,18 @@ void HUDAdjust_AirRidePauseOptions(GOBJ *g)
     if (Gm_GetPlyViewNum() == 0)
     {
         // pause text
-        HUDAdjust_Element(g, 1, WIDEHUD_NONE, WIDEALIGN_LEFT, HEIGHTALIGN_TOP);
+        HUDAdjust_Element(g, 1, false, SPLITKIND_NONE, WIDEALIGN_LEFT, HEIGHTALIGN_TOP);
         // options
-        HUDAdjust_Element(g, 2, WIDEHUD_NONE, WIDEALIGN_RIGHT, HEIGHTALIGN_TOP);
+        HUDAdjust_Element(g, 2, false, SPLITKIND_NONE, WIDEALIGN_RIGHT, HEIGHTALIGN_TOP);
         // player indicator
-        HUDAdjust_Element(g, 3, WIDEHUD_NONE, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
+        HUDAdjust_Element(g, 3, true, SPLITKIND_NONE, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
     }
 }
 CODEPATCH_HOOKCREATE(0x801283c0, "mr 3,29\n\t", HUDAdjust_AirRidePauseOptions, "", 0)
 // hp bar
 GOBJ *Hook_HPBarHUD(GOBJ *g)
 {
-    HUDAdjust_Element(g, 0, WIDEHUD_GAME, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
+    HUDAdjust_Element(g, 0, false, SPLITKIND_GAME, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
     return g;
 }
 CODEPATCH_HOOKCREATE(0x8011f670, "mr 3,30\n\t", Hook_HPBarHUD, "", 0)
@@ -746,6 +768,17 @@ void HUDAdjust_InfoBar(GOBJ *g)
 CODEPATCH_HOOKCREATE(0x801258bc, "mr 3,30\n\t", HUDAdjust_InfoBar, "", 0)
 CODEPATCH_HOOKCREATE(0x801192f4, "mr 3,29\n\t", HUDAdjust_InfoBar, "", 0)
 CODEPATCH_HOOKCREATE(0x801279ec, "mr 3,27\n\t", HUDAdjust_InfoBar, "", 0)
+
+void HUDAdjust_ScInfMapbase4(GOBJ *g)
+{
+    HUDAdjust_InfoBar(g);
+
+    HUDElementData *hd = g->userdata;
+
+    JObj_GetChildPosition(hd->inf_map_base_4.start_j, 0, &hd->inf_map_base_4.start_pos);
+    JObj_GetChildPosition(hd->inf_map_base_4.end_j, 0, &hd->inf_map_base_4.end_pos);
+}
+CODEPATCH_HOOKCREATE(0x80126550, "mr 3,30\n\t", HUDAdjust_ScInfMapbase4, "", 0)   // race progress map base
 
 static WideAdjustData wide_adjust_data[] = {
     // view bound scissors?
@@ -953,38 +986,6 @@ float PlyCam_GetAspect(CamData *cam_data)
         return stc_plycam_lookup->param->aspect_mult_1p;
 }
 
-// MnRadar
-void MnRadar_AdjustScMenRadarctIcon(GOBJ *g, int ply)
-{
-    static HeightAlign radar_ply_y_aligns[] = {
-        HEIGHTALIGN_TOP,
-        HEIGHTALIGN_BOTTOM,
-        HEIGHTALIGN_TOP,
-        HEIGHTALIGN_BOTTOM,
-    };
-
-    MnRadarCtIconData *gp = g->userdata;
-    gp->ply = ply;          // lowkey fucked to do this but PlyNum data doesnt contain a reference so just put one there i guess
-
-    HUDAdjust_Element(g,
-                        0,
-                        WIDEHUD_MNRADAR,
-                        WIDEALIGN_LEFT,
-                        radar_ply_y_aligns[gp->ply]);
-}
-CODEPATCH_HOOKCREATE(0x80160d80, "mr 3, 30\n\t" "mr 4, 26\n\t", MnRadar_AdjustScMenRadarctIcon, "", 0)
-CODEPATCH_HOOKCREATE(0x801608cc, "mr 3, 30\n\t" "mr 4, 29\n\t", MnRadar_AdjustScMenRadarctIcon, "", 0)
-
-void MnRadar_AdjustScMenRadarctLoading(GOBJ *g)
-{
-    HUDAdjust_Element(g,
-                        0,
-                        WIDEHUD_NONE,
-                        WIDEALIGN_RIGHT,
-                        HEIGHTALIGN_CENTER);
-}
-CODEPATCH_HOOKCREATE(0x80160a9c, "mr 3, 30\n\t", MnRadar_AdjustScMenRadarctLoading, "", 0)
-
 static float g_fov_cache[3];
 static int g_is_fov_cached = 0;
 void PlyCam_SetFOV_Hook()
@@ -1110,6 +1111,11 @@ void HUDAdjust_Init()
     // ready go finish
     // CODEPATCH_HOOKAPPLY(0x8011ca80);
 
+    // centered misc hud
+    CODEPATCH_HOOKAPPLY(0x80131154); // high jump countdown
+    CODEPATCH_HOOKAPPLY(0x8012f438); // high jump score on landing
+    CODEPATCH_HOOKAPPLY(0x80130e54); // retired
+    
     // adjust speedometer hud
     CODEPATCH_HOOKAPPLY(0x80119c20);
     CODEPATCH_HOOKAPPLY(0x801181c8); // speedometer outer 
@@ -1173,11 +1179,6 @@ void HUDAdjust_Init()
 
     // plicons
     CODEPATCH_HOOKAPPLY(0x8012083c);
-
-    // mnradar
-    CODEPATCH_HOOKAPPLY(0x80160d80);
-    CODEPATCH_HOOKAPPLY(0x801608cc);
-    CODEPATCH_HOOKAPPLY(0x80160a9c);
     
     // read in original values
     for (int i = 0; i < GetElementsIn(wide_adjust_data); i++)
@@ -1187,6 +1188,7 @@ void HUDAdjust_Init()
     CODEPATCH_HOOKAPPLY(0x801258bc);
     CODEPATCH_HOOKAPPLY(0x801192f4);
     CODEPATCH_HOOKAPPLY(0x801279ec);
+    CODEPATCH_HOOKAPPLY(0x80126550);
     
     // override splitscreen aspect multipler
     CODEPATCH_REPLACEFUNC(0x800bbc8c, PlyCam_GetAspect);

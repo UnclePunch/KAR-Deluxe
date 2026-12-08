@@ -3,3 +3,7 @@ widescreen menu?
     splitscreen: auto -> horizontal -> vertical
 
 make unpause countdown support widescreen
+memcard screen text is offset incorrectly
+kirby melee result screen text
+
+experiment with hooking the function that renders objects created by 80114ba4 and do a render time shift?

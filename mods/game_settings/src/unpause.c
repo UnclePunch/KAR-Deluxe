@@ -53,7 +53,7 @@ GOBJ *SignalGo_Create(int ply)
 
     // adjust for widescreen
     if (wide_export)
-        wide_export->HUDAdjust_Element(g, 0, true, WIDEALIGN_CENTER, HEIGHTALIGN_CENTER);
+        wide_export->HUDAdjust_Element(g, 0, true, SPLITKIND_GAME, WIDEALIGN_CENTER, HEIGHTALIGN_CENTER);
 
     return g;
 }
@@ -168,7 +168,7 @@ int UnpauseDelay_Enter_Hook(HSD_Pad *pad)
 
     for (int i = 0; i < 4; i++)
     {
-        if (g3d->plyview_lookup[i] != -1)
+        if (Ply_IsViewOn(i))
             SignalGo_Create(i);
     }
 

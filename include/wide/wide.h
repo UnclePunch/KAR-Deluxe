@@ -26,9 +26,16 @@ typedef enum HeightAlign
     HEIGHTALIGN_CENTER,
 } HeightAlign;
 
+typedef enum SplitscreenKind
+{
+    SPLITKIND_NONE,
+    SPLITKIND_GAME,
+    SPLITKIND_MNRADAR,
+} SplitscreenKind;
+
 typedef struct WideExport
 {
-    void (*HUDAdjust_Element)(GOBJ *g, int joint_index, int is_ply_element, WideAlign x_align, HeightAlign y_align);
+    void (*HUDAdjust_Element)(GOBJ *g, int joint_index, int is_offset, SplitscreenKind split_kind, WideAlign x_align, HeightAlign y_align);
     void (*HUDAdjust_Camera)(COBJ *c);
     float (*Wide_GetAspectMult)();
     void (*CObj_AdjustWideOrtho)(COBJ *c);

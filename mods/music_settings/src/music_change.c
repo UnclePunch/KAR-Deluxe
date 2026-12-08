@@ -75,7 +75,7 @@ GOBJ *MusicChange_Create()
 
     // adjust for widescreen
     if (g3d->plyview_num == 1 && wide_export)
-        wide_export->HUDAdjust_Element(g, 0, false, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
+        wide_export->HUDAdjust_Element(g, 0, true, SPLITKIND_NONE, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
 
     // init data
     MusicChangeData *gp = g->userdata;

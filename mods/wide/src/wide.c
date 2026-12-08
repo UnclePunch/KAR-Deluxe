@@ -179,6 +179,22 @@ void Wide_OnOptionChange(int val)
     }
 }
 
+void Wide_AdjustViewportKeepCentered(CamScissor *view_in, CamScissor *view_out)   // adjust the viewport dimensions for widescreen while preserving the original 4:3 positions (i.e. centered onscreen)
+{
+    // to-do, this function compiles into a ton of instructions, maybe i should optimize this for size
+    
+    memcpy(view_out, view_in, sizeof(CamScissor));
+
+    float left_norm = (view_in->left / 640.f);
+    float right_norm = (view_in->right / 640.f);
+
+    float width_adjusted = Wide_GetInverseScale() * 640.f;
+    float start_x = (640.f - width_adjusted) / 2;
+
+    view_out->left = start_x + (left_norm * width_adjusted);
+    view_out->right = start_x + (right_norm * width_adjusted);
+}
+
 // wide
 void CObj_AdjustWideOrtho(COBJ *c)
 {

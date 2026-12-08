@@ -93,7 +93,6 @@ void MainMenu_OnCursor1Create(GOBJ *g)
 }
 CODEPATCH_HOOKCREATE(0x80149314, "mr 3, 29\t\n", MainMenu_OnCursor1Create, "", 0)
 
-
 void SelPly_AdjustText(int ply)
 {
     ScMenuCommon *md = Gm_GetMenuData();
@@ -124,6 +123,52 @@ CODEPATCH_HOOKCREATE(0x8014515c, "mr 3, 30\t\n", Menu_ShiftText, "", 0)
 CODEPATCH_HOOKCREATE(0x801444e0, "mr 3, 31\t\n", Menu_ShiftText, "", 0) // points
 CODEPATCH_HOOKCREATE(0x80145c58, "mr 3, 26\t\n", Menu_ShiftText, "", 0)
 
+
+// MnRadar
+void MnRadar_AdjustScMenRadarctIcon(GOBJ *g, int ply)
+{
+    static HeightAlign radar_ply_y_aligns[] = {
+        HEIGHTALIGN_TOP,
+        HEIGHTALIGN_BOTTOM,
+        HEIGHTALIGN_TOP,
+        HEIGHTALIGN_BOTTOM,
+    };
+
+    MnRadarCtIconData *gp = g->userdata;
+    gp->ply = ply;          // lowkey fucked to do this but PlyNum data doesnt contain a reference so just put one there i guess
+
+    HUDAdjust_Element(g,
+                        0,
+                        WIDEHUD_MNRADAR,
+                        WIDEALIGN_LEFT,
+                        radar_ply_y_aligns[gp->ply]);
+}
+CODEPATCH_HOOKCREATE(0x80160d80, "mr 3, 30\n\t" "mr 4, 26\n\t", MnRadar_AdjustScMenRadarctIcon, "", 0)
+CODEPATCH_HOOKCREATE(0x801608cc, "mr 3, 30\n\t" "mr 4, 29\n\t", MnRadar_AdjustScMenRadarctIcon, "", 0)
+
+void MnRadar_AdjustScMenRadarctLoading(GOBJ *g)
+{
+    HUDAdjust_Element(g,
+                        0,
+                        WIDEHUD_NONE,
+                        WIDEALIGN_RIGHT,
+                        HEIGHTALIGN_CENTER);
+}
+CODEPATCH_HOOKCREATE(0x80160a9c, "mr 3, 30\n\t", MnRadar_AdjustScMenRadarctLoading, "", 0)
+
+void MnRadar_AdjustMachineViewport(COBJ *c, CamScissor *view_in)
+{
+    CamScissor view_adjusted;
+    Wide_AdjustViewportKeepCentered(view_in, &view_adjusted);
+    CObj_SetViewport(c, &view_adjusted);
+}
+void MnRadar_AdjustMachineScissor(COBJ *c, CamScissor *scissor_in)
+{
+    CamScissor scissor_adjusted;
+    Wide_AdjustViewportKeepCentered(scissor_in, &scissor_adjusted);
+    CObj_SetScissor(c, &scissor_adjusted);
+}
+
 void MainMenuAdjust_Init()
 {
     CODEPATCH_HOOKAPPLY(0x80153d88);
@@ -150,4 +195,11 @@ void MainMenuAdjust_Init()
     CODEPATCH_HOOKAPPLY(0x80149054);
     CODEPATCH_HOOKAPPLY(0x80148be8);
     CODEPATCH_HOOKAPPLY(0x80149314);
+
+    // mnradar
+    // CODEPATCH_HOOKAPPLY(0x80160d80);
+    // CODEPATCH_HOOKAPPLY(0x801608cc);
+    // CODEPATCH_HOOKAPPLY(0x80160a9c);
+    CODEPATCH_REPLACECALL(0x80067248, MnRadar_AdjustMachineViewport);
+    CODEPATCH_REPLACECALL(0x8006725c, MnRadar_AdjustMachineScissor);
 }

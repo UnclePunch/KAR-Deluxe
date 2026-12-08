@@ -53,7 +53,7 @@ GOBJ *SignalGo_Create(int ply)
 
     // adjust for widescreen
     if (wide_export)
-        wide_export->HUDAdjust_Element(g, 0, true, SPLITKIND_GAME, WIDEALIGN_CENTER, HEIGHTALIGN_CENTER);
+        wide_export->HUDAdjust_Element(g, 0, false, SPLITKIND_GAME, WIDEALIGN_CENTER, HEIGHTALIGN_CENTER);
 
     return g;
 }

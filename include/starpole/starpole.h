@@ -1,5 +1,5 @@
-#ifndef STARPOLE_H
-#define STARPOLE_H
+#ifndef MOD_H_STARPOLEEXPORT
+#define MOD_H_STARPOLEEXPORT
 
 #include "exi.h"
 #include "game.h"

@@ -4,6 +4,8 @@
 #define DOLPHIN_DEBUG 0
 #define NETPLAY_TAGMAX 10
 
+#include "starpole/starpole.h"
+
 typedef struct PlayerTagViewData
 {
     int ply;

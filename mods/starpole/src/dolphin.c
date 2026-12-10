@@ -20,7 +20,7 @@
 #include "code_patch/code_patch.h"
 #include "text_joint/text_joint.h"
 
-#include "../../music_settings/src/musicsettings.h"
+#include "music/music.h"
 
 StarpoleDataDolphin *dolphin_data;
 extern StarpoleExport starpole_export; 

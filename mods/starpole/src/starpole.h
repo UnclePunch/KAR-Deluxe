@@ -5,8 +5,7 @@
 #include "game.h"
 #include "hoshi/mod.h"
 
-#define STARPOLE_VERSION_MAJOR (1)
-#define STARPOLE_VERSION_MINOR (0)
+#include "starpole/starpole.h"
 
 #define STARPOLE_EXI_CHAN (EXI_CHANNEL_1)
 #define STARPOLE_DEVICE (0)
@@ -63,18 +62,6 @@ typedef struct
 {
     PADStatus status[4];
 } StarpoleDataInputs;
-
-typedef struct
-{
-    float aspect_mult;
-    struct
-    {
-        int is;
-        int ply;
-        int rng_seed;
-        char usernames[4][31];
-    } netplay;
-} StarpoleDataDolphin;
 
 typedef struct
 {
@@ -146,11 +133,6 @@ typedef struct
         StarpoleDataGameState game_state;
     };
 } StarpoleBuffer;
-
-typedef struct StarpoleExport
-{
-    StarpoleDataDolphin *dolphin_data;
-} StarpoleExport;
 
 typedef struct
 {

@@ -1,9 +1,10 @@
 #ifndef MUSICSETTINGS_H
 #define MUSICSETTINGS_H
 
-#define VERSION_MAJOR 2
-#define VERSION_MINOR 0
+#include "music/music.h"
 
+#include "datatypes.h"
+#include "obj.h"
 #include "music_database.h"
 
 #define MENUGX_0 (0)

@@ -67,7 +67,7 @@ typedef struct
 {
     u16 num;
     u16 size;
-    u8 data[];
+    u8 data[STARPOLE_MODSAVE_SIZE];
 } StarpoleDataModSave;
 
 typedef struct

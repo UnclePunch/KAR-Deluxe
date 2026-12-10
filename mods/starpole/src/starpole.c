@@ -268,10 +268,38 @@ void Test_DisplayString()
     TextConsole_AddString(0, 0, buf);
 }
 
+void JOBJ_ReportImageData(JOBJ *j, void *arg)
+{
+    int dobj_num = 0;
+    for (DOBJ *d = j->dobj; d; d = d->next)
+    {
+        if (d->mobj)
+        {
+            for (TOBJ *t = d->mobj->tobj; t; t = t->next)
+            { 
+                if (!t->imagedesc)
+                    continue;
+
+                int tex_size = GXGetTexBufferSize(t->imagedesc->width, t->imagedesc->height, t->imagedesc->format, t->imagedesc->mipmap, t->imagedesc->maxLOD);
+
+                OSReport("dobj %d: %p - %p\n", 
+                    dobj_num, 
+                    t->imagedesc->img_ptr, 
+                    (u32)t->imagedesc->img_ptr + tex_size);
+            }
+        }
+
+        dobj_num++;
+    }
+}
+
 // UI
 JOBJSet *starpole_jobjset = 0;
 void Starpole_LoadAsset()
 {
+    // u8 **stc_heap_next = (u8 **)0x805de290;
+    // OSReport("alloc start %p\n", *stc_heap_next);
+
     HSD_Archive *archive = Archive_LoadFile(STARPOLE_ASSET_FILE);
     if (!archive)
         return;
@@ -280,7 +308,7 @@ void Starpole_LoadAsset()
     JOBJSet **set = Archive_GetPublicAddress(archive, STARPOLE_ASSET_SYMBOL);
     if (!set)
         return;
-
+        
     // save a ptr to the jobjset
     starpole_jobjset = set[0];
 }

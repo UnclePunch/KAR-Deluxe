@@ -295,7 +295,7 @@ void Netplay_CreateViewportTag(StarpoleDataDolphin *data)
         if (Ply_GetPKind(i) == PKIND_NONE || !Ply_IsViewOn(i))
             continue;
 
-        GOBJ *plynm_gobj = g3d->plynm_gobj[i];
+        GOBJ *plynm_gobj = g3d->plynm2_gobj[i];
         if (!plynm_gobj)
             continue;
 
@@ -364,7 +364,7 @@ void Netplay_ViewportTagGX(GOBJ *g, int pass)
     Text* t = gp->t;
 
     // get plynum hud gobj
-    GOBJ* plynm_gobj = g3d->plynm_gobj[gp->ply];
+    GOBJ* plynm_gobj = g3d->plynm2_gobj[gp->ply];
     if (!plynm_gobj)
         return;
 

@@ -11,7 +11,7 @@
 #include "netsync.h"
 #include "playback.h"
 
-#include "../../music_settings/src/musicsettings.h"
+#include "music/music.h"
 
 StarpoleExport starpole_export = {0};
 MusicExport *music_export;
@@ -35,7 +35,7 @@ void OnBoot()
 
 void OnSaveLoaded()
 {
-    music_export = Hoshi_ImportMod("Music Settings", 1, 0);
+    music_export = Hoshi_ImportMod("Music Settings", MUSIC_VERSION_MAJOR, MUSIC_VERSION_MINOR);
 }
 
 void OnSceneChange()

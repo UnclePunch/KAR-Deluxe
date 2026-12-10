@@ -306,7 +306,7 @@ int Netplay_SkipFrameCheck()
 {
     return Gm_GetGameData()->update.is_req_exit_minor;
 }
-CODEPATCH_HOOKCONDITIONALCREATE(0x80006828, "", Netplay_SkipFrameCheck, "", 0, 0x80006a80)
+CODEPATCH_HOOKCONDITIONALCREATE(0x80006828, "", Netplay_SkipFrameCheck, "", 0, "", 0x80006a80)
 
 int Netplay_WaitForClients()
 {
@@ -458,7 +458,7 @@ int Netplay_CheckRender()
     return result;
 
 }
-CODEPATCH_HOOKCONDITIONALCREATE(0x80006a8c, "", Netplay_CheckRender, "", 0, 0x80006b28)
+CODEPATCH_HOOKCONDITIONALCREATE(0x80006a8c, "", Netplay_CheckRender, "", 0, "", 0x80006b28)
 
 void Netsync_AdjustGameLoop()
 {
@@ -496,10 +496,10 @@ int Netsync_IsFinalSimFrame()
 CODEPATCH_HOOKCONDITIONALCREATE(0x800614bc, "", Netsync_IsFinalSimFrame, "cmpwi 3, 1\n\t"
                                                                         "lis 3, 0x8054\n\t" 
                                                                         "subi 3, 3, 32632\n\t"
-                                                                        "b 0x8\n\t", 0, 0x80061540)
+                                                                        "b 0x8\n\t", 0, "", 0x80061540)
 // rider and machine shadow position updates
-CODEPATCH_HOOKCONDITIONALCREATE(0x8018fd6c, "", Netsync_IsFinalSimFrame, "xori 3, 3, 1\n\t", 0, 0x8018fd74)
-CODEPATCH_HOOKCONDITIONALCREATE(0x801c6b20, "", Netsync_IsFinalSimFrame, "xori 3, 3, 1\n\t", 0, 0x801c6b28)
+CODEPATCH_HOOKCONDITIONALCREATE(0x8018fd6c, "", Netsync_IsFinalSimFrame, "xori 3, 3, 1\n\t", 0, "", 0x8018fd74)
+CODEPATCH_HOOKCONDITIONALCREATE(0x801c6b20, "", Netsync_IsFinalSimFrame, "xori 3, 3, 1\n\t", 0, "", 0x801c6b28)
 
 // SFX
 void Audio_Debug()

@@ -585,14 +585,14 @@ void Replay_OnFrameStart()
 CODEPATCH_HOOKCREATE(0x80012e74, "", Replay_OnFrameStart, "", 0)
 
 // Injection to write inputs directly to rider data
-int Replay_RiderInput(RiderData *rd)
+void Replay_RiderInput(RiderData *rd)
 {
     if (replay_mode == REPLAY_PLAYBACK)
         Playback_OnRiderInput(rd);
     else if (replay_mode == REPLAY_RECORD)
         Record_OnRiderInput(rd);
 }
-CODEPATCH_HOOKCONDITIONALCREATE(0x8018f0cc, "mr 3, 31\n\t", Replay_RiderInput, "", 0, 0)
+CODEPATCH_HOOKCREATE(0x8018f0cc, "mr 3, 31\n\t", Replay_RiderInput, "", 0)
 
 // Injection to send the match's data
 void Playback_BackupMatch()
@@ -696,7 +696,7 @@ int Playback_RestoreMatch()
 
     return 0;
 }
-CODEPATCH_HOOKCONDITIONALCREATE(0x800144cc, "mr 3, 31\n\t", Playback_RestoreMatch, "", 0, 0x800144d4)
+CODEPATCH_HOOKCONDITIONALCREATE(0x800144cc, "mr 3, 31\n\t", Playback_RestoreMatch, "", 0, "", 0x800144d4)
 
 // Injection to make the kirby on foot camera use the rider input data (we restore this)
 float PlyCam_UseRiderInputsForOnFootCameraControl(CamData *cam_data)

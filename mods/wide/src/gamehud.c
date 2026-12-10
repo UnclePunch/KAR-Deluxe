@@ -478,18 +478,18 @@ void HUDAdjust_Element(GOBJ *g, int joint_index, int is_offset, SplitscreenKind 
                     (is_split) ? Wide_GetAspectMult() : Wide_GetAspectMultLimited(),
                     &new_corner_pos);
 
-    OSReport("orig_corner_pos.X: %.2f\n", orig_corner_pos.X);
-    OSReport("orig_corner_pos.Y: %.2f\n", orig_corner_pos.Y);
-    OSReport("new_corner_pos.X: %.2f\n", new_corner_pos.X);
-    OSReport("new_corner_pos.Y: %.2f\n", new_corner_pos.Y);
-    OSReport("plyview_pos_offset->X: %.2f\n", pos_offset.X);
-    OSReport("plyview_pos_offset->Y: %.2f\n", pos_offset.Y);
+    // OSReport("orig_corner_pos.X: %.2f\n", orig_corner_pos.X);
+    // OSReport("orig_corner_pos.Y: %.2f\n", orig_corner_pos.Y);
+    // OSReport("new_corner_pos.X: %.2f\n", new_corner_pos.X);
+    // OSReport("new_corner_pos.Y: %.2f\n", new_corner_pos.Y);
+    // OSReport("plyview_pos_offset->X: %.2f\n", pos_offset.X);
+    // OSReport("plyview_pos_offset->Y: %.2f\n", pos_offset.Y);
 
     float new_x = pos_offset.X + (new_corner_pos.X - orig_corner_pos.X);
     float new_y = pos_offset.Y + (new_corner_pos.Y - orig_corner_pos.Y);
 
-    OSReport("x pos: %.2f -> %.2f\n", j->trans.X, new_x);
-    OSReport("y pos: %.2f -> %.2f\n", j->trans.Y, new_y);
+    // OSReport("x pos: %.2f -> %.2f\n", j->trans.X, new_x);
+    // OSReport("y pos: %.2f -> %.2f\n", j->trans.Y, new_y);
 
     j->trans.X = new_x;
     j->trans.Y = new_y;

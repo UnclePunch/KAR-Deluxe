@@ -16,10 +16,35 @@ void OnBoot()
     return;
 }
 
+ModCredit *mod_credits[] = {
+    &(ModCredit) {
+        .role = "Project Lead",
+        .names = (char *[]){ "UnclePunch", NULL },
+    },
+    &(ModCredit) {
+        .role = "Logo",
+        .names = (char *[]){ "TacoTikiTaco", NULL },
+    },
+    &(ModCredit) {
+        .role = "Playtester",
+        .names = (char *[]){ "heynow", "Jas5250", "TacoTikiTaco", NULL },
+    },
+    &(ModCredit) {
+        .role = "HSDRaw, MexTK",
+        .names = (char *[]){ "Ploaj", NULL },
+    },
+    &(ModCredit) {
+        .role = "Special Thanks",
+        .names = (char *[]){ "Eternalll", "Cheetaboy", NULL },
+    },
+    NULL,
+};
+
 ModDesc mod_desc = {
-    .name = "KAR Deluxe Title",
+    .name = "Kirby Air Ride Deluxe",
     .author = "UnclePunch",
     .version.major = 1,
     .version.minor = 0,
+    .credits = mod_credits,
     .OnBoot = OnBoot,
 };

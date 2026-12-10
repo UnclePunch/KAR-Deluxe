@@ -14,6 +14,8 @@
 #include "fst/fst.h"
 #include "text_joint/text_joint.h"
 
+#include "wide/wide.h"
+
 static GOBJ *stc_music_change_gobj;
 static NowPlayingAssets *music_assets;
 static int music_text_canvas_idx;
@@ -21,10 +23,11 @@ static int music_text_canvas_idx;
 extern int stc_song_num;
 extern SongData *stc_song_data;
 extern PlaylistData stc_playlist_data[PLAYLIST_NUM];
+extern WideExport *wide_export;
 
 void MusicChange_Init()
 {
-    Hoshi_AddPreloadGameFile("IfAllNowPlaying", PRELOADHEAPKIND_ALLM);
+    Hoshi_AddPreloadGameFile("IfAllNowPlaying", PRELOADHEAPKIND_ALLM, 1);
 }
 
 void MusicChange_On3DLoad()
@@ -42,6 +45,11 @@ void MusicChange_OnTextDraw(GOBJ *g)
 }
 GOBJ *MusicChange_Create()
 {
+    Game3dData *g3d = Gm_Get3dData();
+
+    if (g3d->plyview_num == 0)
+        return 0;
+
     JOBJSet *set = MusicChange_GetJOBJSet();
 
     // air ride 1p needs to render in front of the hud
@@ -53,18 +61,21 @@ GOBJ *MusicChange_Create()
                              sizeof(MusicChangeData), MusicChange_OnDestroy,
                              HSD_OBJKIND_JOBJ, set->jobj,
                              MusicChange_Think, 20,
-                             JObj_GX, 21, gx_pri);
+                             JObj_GX, GAMEGX_HUD, gx_pri);
 
     // add animations
     JOBJ *j = g->hsd_object;
     JObj_AddSetAnim(j, 0, set, 0, 1);
 
-    // // widescreen shift
-    // if (Gm_Get3dData()->plyview_num == 1 && wide_export)
-    //     wide_export->HUDAdjust_Element(g, 0, false, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
+    // move to pause model
+    JOBJ *pause_j = g3d->cityui_pause_gobj->hsd_object;
+    static u8 attach_to_joint[] = {0, 1, 1, 1};
+    JObj_GetChildPosition(pause_j, attach_to_joint[g3d->plyview_num - 1], &j->trans)
+    JObj_SetMtxDirtySub(j);
 
-    // Vec3 wide_offset = {0, 0, 0};
-    // JObj_GetChildPosition(j, 0, &wide_offset);
+    // adjust for widescreen
+    if (g3d->plyview_num == 1 && wide_export)
+        wide_export->HUDAdjust_Element(g, 0, true, SPLITKIND_NONE, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
 
     // init data
     MusicChangeData *gp = g->userdata;
@@ -168,6 +179,7 @@ void MusicChange_Think(GOBJ *g)
         break;
     }
     }
+
 
     // update text pos
     text->trans.X = gp->pos.X + gp->scroll_offset.X; // original pos + offset

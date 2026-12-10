@@ -15,11 +15,11 @@
 
 #include "hoshi/settings.h"
 
-extern struct UIColor *stc_ui_colors;
-extern int stc_ui_colors_num;
+extern KirbyColor g_kirby_colors_default[];
+extern int g_kirby_colors_default_num;
 
 // Air Ride Select
-void AirRideSelect_UpdatePlayer(int ply, int p_kind, int color_idx)
+void AirRideSelect_UpdateBoardCustom(int ply, int p_kind, int color_idx)
 {
     if (!stc_scene_menu_common->airride_select.board_gobj)
         return;
@@ -49,15 +49,17 @@ void AirRideSelect_UpdatePlayer(int ply, int p_kind, int color_idx)
             {-1}, // terminator
         };
 
+    KirbyColor *colors = &g_kirby_colors_default[color_idx];
+
     // copy colors to struct
-    stc_col_desc[0].col = &stc_ui_colors[color_idx].main;
-    stc_col_desc[1].col = &stc_ui_colors[color_idx].dark;
-    stc_col_desc[2].col = &stc_ui_colors[color_idx].bright;
-    stc_col_desc[3].col = &stc_ui_colors[color_idx].bright;
-    stc_col_desc[4].col = &stc_ui_colors[color_idx].main;
-    stc_col_desc[5].col = &stc_ui_colors[color_idx].dark;
-    stc_col_desc[6].col = &stc_ui_colors[color_idx].dark;
-    stc_col_desc[7].col = &stc_ui_colors[color_idx].dark;
+    stc_col_desc[0].col = &colors->model[KIRBYPART_BODY];
+    stc_col_desc[1].col = &colors->contrast_a;
+    stc_col_desc[2].col = &colors->contrast_b;
+    stc_col_desc[3].col = &colors->contrast_b;
+    stc_col_desc[4].col = &colors->model[KIRBYPART_SHOE];
+    stc_col_desc[5].col = &colors->model[KIRBYPART_BLUSH];
+    stc_col_desc[6].col = &colors->contrast_a;
+    stc_col_desc[7].col = &colors->contrast_a;
 
     Select_UpdatePlyBoard(md->ply[ply].active_j, p_kind, frame, stc_col_desc);
 
@@ -107,17 +109,19 @@ void AirRideSelect_Cursor0Think(GOBJ *g)
             cd->x1d = 0;
     }
 
+    KirbyColor *colors = &g_kirby_colors_default[cd->color];
+
     // get colors
     GXColor col_start, col_end, col_cur;
     if (cd->x1d == 0)
     {
-        col_start = stc_ui_colors[cd->color].main;
-        col_end = stc_ui_colors[cd->color].dark;
+        col_start = colors->model[KIRBYPART_BODY];
+        col_end = colors->contrast_a;
     }
     else
     {
-        col_start = stc_ui_colors[cd->color].dark;
-        col_end = stc_ui_colors[cd->color].main;
+        col_start = colors->contrast_a;
+        col_end = colors->model[KIRBYPART_BODY];
     }
 
     // lerp colors
@@ -142,7 +146,7 @@ void AirRideSelect_Cursor1Update(int ply, int color_idx)
 
         // JObj_SetFrameAndRate(cd->background_jobj, color_idx, 0);
 
-        Select_SetUIColor(j, 3, 0, stc_ui_colors[color_idx].main);
+        Select_SetUIColor(j, 3, 0, g_kirby_colors_default[color_idx].model[KIRBYPART_BODY]);
     }
 
     return;
@@ -180,24 +184,26 @@ void AirRideSelect_Cursor5Think(GOBJ *g)
             cd->x1d = 0;
     }
 
+    KirbyColor *colors = &g_kirby_colors_default[cd->color];
+
     // get colors
-    GXColor *col_start, *col_end, col_cur;
+    GXColor col_start, col_end, col_cur;
     if (cd->x1d == 0)
     {
-        col_start = &stc_ui_colors[cd->color].main;
-        col_end = &stc_ui_colors[cd->color].dark;
+        col_start = colors->model[KIRBYPART_BODY];
+        col_end = colors->contrast_a;
     }
     else
     {
-        col_start = &stc_ui_colors[cd->color].dark;
-        col_end = &stc_ui_colors[cd->color].main;
+        col_start = colors->contrast_a;
+        col_end = colors->model[KIRBYPART_BODY];
     }
 
     // lerp colors
     float time = (float)cd->x1c / 10.0;
-    col_cur.r = lerp(col_start->r, col_end->r, time);
-    col_cur.g = lerp(col_start->g, col_end->g, time);
-    col_cur.b = lerp(col_start->b, col_end->b, time);
+    col_cur.r = lerp(col_start.r, col_end.r, time);
+    col_cur.g = lerp(col_start.g, col_end.g, time);
+    col_cur.b = lerp(col_start.b, col_end.b, time);
     col_cur.a = 255;
 
     Select_SetUIColor(cj, 0, 0, col_cur); // border
@@ -228,7 +234,7 @@ void AirRideSelect_Cursor6Think(GOBJ *g)
     }
 
     // update color
-    Select_SetUIColor(cj, 2, 0, stc_ui_colors[cd->color_idx].main); // underside
+    Select_SetUIColor(cj, 2, 0, g_kirby_colors_default[cd->color_idx].model[KIRBYPART_BODY]);
 }
 
 int AirRideSelect_GetNextColor(int ply, int dir, int col_idx)
@@ -253,8 +259,8 @@ int AirRideSelect_GetNextColor(int ply, int dir, int col_idx)
         {
             // clamp
             if (col_idx < 0)
-                col_idx = stc_ui_colors_num - 1;
-            else if (col_idx >= stc_ui_colors_num)
+                col_idx = g_kirby_colors_default_num - 1;
+            else if (col_idx >= g_kirby_colors_default_num)
                 col_idx = 0;
         }
 
@@ -290,7 +296,7 @@ void AirRideSelect_LimitNonKirbyColor(int ply)
             int anim_col = Select_ColorToAnim(gd->airride_select_ply.color[ply]);
 
             // update all UI elements to reflect this color
-            AirRideSelect_UpdatePlayer(ply, gd->airride_select_ply.p_kind[ply], anim_col);
+            AirRideSelect_UpdateBoardCustom(ply, gd->airride_select_ply.p_kind[ply], anim_col);
             AirRideSelect_Cursor0Update(ply, anim_col);
             AirRideSelect_Cursor1Update(ply, anim_col);
             AirRideSelect_Cursor5Update(ply, anim_col);
@@ -304,7 +310,7 @@ void AirRideSelect_Init()
 {
     // Air Ride Select Player
     // 8014f71c - adjust player colors here, struct is different so rework my current logic and create a single function to call
-    CODEPATCH_REPLACEFUNC(0x8014f71c, AirRideSelect_UpdatePlayer);
+    CODEPATCH_REPLACEFUNC(0x8014f71c, AirRideSelect_UpdateBoardCustom);
     CODEPATCH_REPLACEFUNC(0x80150ba0, AirRideSelect_Cursor0Update);
     CODEPATCH_REPLACEFUNC(0x80150d64, AirRideSelect_Cursor0Think);
     CODEPATCH_REPLACEFUNC(0x801526d4, AirRideSelect_Cursor1Update);

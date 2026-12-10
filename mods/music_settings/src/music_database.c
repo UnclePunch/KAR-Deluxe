@@ -203,7 +203,7 @@ int SongData_CheckPlaylistForCurrentPlayingSong(MusicSettingsPlaylist playlist)
     // check all songs against the currently playing one
     for (int i = 0; i < SONGS_PER_PLAYLIST; i++)
     {
-        int song_database_idx = stc_playlist_data[playlist].songs[i];
+        u16 song_database_idx = stc_playlist_data[playlist].songs[i];
         if (song_database_idx != 0)
         {
             if (stc_cur_playing_entrynum == stc_song_data[song_database_idx].entrynum)
@@ -239,8 +239,9 @@ int SongData_PlayFromPlaylist(MusicSettingsPlaylist playlist, int volume)
             return 0;
         }
 
-        // find this song
         int rand_entry = HSD_Randi(song_num);
+        
+        // find this song
         int song_to_play = 0;
         song_num = 0;
         for (int i = 0; i < SONGS_PER_PLAYLIST; i++)
@@ -263,21 +264,23 @@ int SongData_PlayFromPlaylist(MusicSettingsPlaylist playlist, int volume)
     }
     case (PLAYLISTMODE_RANDOM):
     {
-        int rand_song_idx;
+        // int rand_song_idx;
 
-        // get a random song
-        do
-        {
-            rand_song_idx = HSD_Randi(stc_song_num);
-        } while (rand_song_idx == stc_cur_playing_entrynum);
+        // // get a random song
+        // do
+        // {
+        //     rand_song_idx = HSD_Randi(stc_song_num);
+        // } while (rand_song_idx == stc_cur_playing_entrynum);
 
-        SongData_PlaySong(rand_song_idx, volume); // play it
+        // SongData_PlaySong(rand_song_idx, volume); // play it
+
+        SongData_PlayRandomSong(volume);
 
         return 1;
     }
     }
 }
-int SongData_PlaySong(int song_database_idx, int volume)
+int SongData_PlaySong(u16 song_database_idx, int volume)
 {
     int entrynum = stc_song_data[song_database_idx].entrynum;
 
@@ -344,50 +347,50 @@ int SongData_PlayRandomStageSong()
     else if (mj == MJRKIND_CITY)
     {
         MusicSettingsPlaylist playlist_kind = -1;
-        GroundKind gr_kind = Gm_GetCurrentGrKind();
+        GroundKind gr_kind = Gm_GetCurrentStageKind2();
 
         switch (gr_kind)
         {
-        case (GRKIND_CITY1):
+        case (STAGEKIND_CITY1):
         case (52): // free run
         {
             playlist_kind = PLAYLIST_CITY;
         }
-        case (GRKIND_DRAG1):
-        case (GRKIND_DRAG2):
-        case (GRKIND_DRAG3):
-        case (GRKIND_DRAG4):
+        case (STAGEKIND_DRAG1):
+        case (STAGEKIND_DRAG2):
+        case (STAGEKIND_DRAG3):
+        case (STAGEKIND_DRAG4):
         {
             playlist_kind = PLAYLIST_DRAGRACE;
         }
-        case (GRKIND_AIRGLIDER):
+        case (STAGEKIND_AIRGLIDER):
         {
             playlist_kind = PLAYLIST_AIRGLIDER;
         }
-        case (GRKIND_TARGETFLIGHT):
+        case (STAGEKIND_TARGETFLIGHT):
         {
             playlist_kind = PLAYLIST_TARGETFLIGHT;
         }
-        case (GRKIND_HIGHJUMP):
+        case (STAGEKIND_HIGHJUMP):
         {
             playlist_kind = PLAYLIST_HIGHJUMP;
         }
-        case (GRKIND_KIRBYMELEE1):
-        case (GRKIND_KIRBYMELEE2):
+        case (STAGEKIND_KIRBYMELEE1):
+        case (STAGEKIND_KIRBYMELEE2):
         {
             playlist_kind = PLAYLIST_KIRBYMELEE;
         }
-        case (GRKIND_DESTRUCTIONDERBY1):
-        case (GRKIND_DESTRUCTIONDERBY2):
-        case (GRKIND_DESTRUCTIONDERBY3):
-        case (GRKIND_DESTRUCTIONDERBY4):
-        case (GRKIND_DESTRUCTIONDERBY5):
+        case (STAGEKIND_DESTRUCTIONDERBY1):
+        case (STAGEKIND_DESTRUCTIONDERBY2):
+        case (STAGEKIND_DESTRUCTIONDERBY3):
+        case (STAGEKIND_DESTRUCTIONDERBY4):
+        case (STAGEKIND_DESTRUCTIONDERBY5):
         {
             playlist_kind = PLAYLIST_DESTRUCTIONDERBY;
         }
         }
 
-        if (playlist_kind != 1)
+        if (playlist_kind != -1)
         {
             int is_played = SongData_PlayFromPlaylist(playlist_kind, volume);
 

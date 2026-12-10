@@ -2,6 +2,7 @@
     Entrypoint for the music_settings module.
 
  *---------------------------------------------------------------------------*/
+#include <stddef.h>
 
 #include "hoshi/settings.h"
 #include "hoshi/mod.h"
@@ -9,6 +10,9 @@
 #include "musicsettings.h"
 #include "music_change.h"
 
+#include "wide/wide.h"
+
+WideExport *wide_export;
 MusicExport export = {
     .SongData_PlayRandomSong = SongData_PlayRandomSong,
     .SongData_PlayRandomStageSong = SongData_PlayRandomStageSong,
@@ -30,6 +34,9 @@ void OnSceneChange()
 void OnSaveInit()
 {
     MusicSettings_SaveSetDefault();
+
+    // get exports from widescreen mod
+    wide_export = (WideExport *)Hoshi_ImportMod("Widescreen", WIDE_VERSION_MAJOR, WIDE_VERSION_MINOR);
     return;
 }
 void OnSaveLoaded()
@@ -54,6 +61,14 @@ void On3DUnpause(int pauser_ply)
     MusicChange_Destroy();
 }
 
+ModCredit *mod_credits[] = {
+    &(ModCredit) {
+        .role = "UI Design",
+        .names = (char *[]){ "TacoTikiTaco", NULL },
+    },
+    NULL,
+};
+
 ModDesc mod_desc = {
     .name = "Music Settings",
     .author = "UnclePunch",
@@ -61,6 +76,7 @@ ModDesc mod_desc = {
     .version.minor = VERSION_MINOR,
     .affects_gameplay = false,
     .save_size = sizeof(struct MusicSettingsSave),
+    .credits = mod_credits,
     .OnBoot = OnBoot,
     .OnSceneChange = OnSceneChange,
     .OnSaveInit = OnSaveInit,

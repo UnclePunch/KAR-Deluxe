@@ -986,6 +986,39 @@ float PlyCam_GetAspect(CamData *cam_data)
         return stc_plycam_lookup->param->aspect_mult_1p;
 }
 
+// plyview indicator cull
+int PlyView_ScreenspaceCull(int view_num, int ply, Vec2 *pos, float top_margin, float bottom_margin, float left_margin, float right_margin)
+{
+    // get view index for this player
+    s8 view_idx = Ply_GetViewIndex(ply);
+    
+    // get their viewport dimensions
+    CamScissor view;
+    PlyCam_GetScissor(view_idx, &view);
+
+    // adjust by margins passed in
+    CamBounds bounds = {
+        .left = (float)view.left + left_margin,
+        .right = (float)view.right - right_margin,
+        .top = (float)view.top + top_margin,
+        .bot = (float)view.bottom - bottom_margin,
+    };
+
+    // multiply X bounds by aspect ratio
+    float aspect_mult = Wide_GetAspectMult();
+    bounds.left *= aspect_mult;
+    bounds.right *= aspect_mult;
+
+    // ensure coords are within this viewports screen
+    if (pos->X < bounds.left || 
+        pos->X > bounds.right ||
+        pos->Y < bounds.top ||
+        pos->Y > bounds.bot)
+    return 0;
+
+    return 1;
+}
+
 static float g_fov_cache[3];
 static int g_is_fov_cached = 0;
 void PlyCam_SetFOV_Hook()
@@ -1195,5 +1228,8 @@ void HUDAdjust_Init()
 
     // set splitscreen FOV
     CODEPATCH_HOOKAPPLY(0x800bc420);
+
+    // replace screenspace cull function
+    CODEPATCH_REPLACEFUNC(0x80115490, PlyView_ScreenspaceCull);
 
 }

@@ -2,7 +2,6 @@ widescreen menu?
     aspect ratio:
     splitscreen: auto -> horizontal -> vertical
 
-make unpause countdown support widescreen
 memcard screen text is offset incorrectly
 kirby melee result screen text
 

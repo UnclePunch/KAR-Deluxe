@@ -10,16 +10,17 @@
 #include <string.h>
 
 #include "colors.h"
-#include "airride.h"
+#include "select_ply.h"
 #include "code_patch/code_patch.h"
 
 #include "hoshi/settings.h"
 
-extern struct UIColor *stc_ui_colors;
-extern int stc_ui_colors_num;
+extern KirbyColor g_ply_kirby_colors[4];
+extern KirbyColor g_kirby_colors_default[];
+extern int g_kirby_colors_default_num;
 
 // City Select
-void CitySelect_UpdatePlayer(int ply, int p_kind, int color_idx)
+void CitySelect_UpdatePlayerBoardCustom(int ply, PKind p_kind, int color_idx)
 {
     if (!stc_scene_menu_common->city_select.board_gobj)
         return;
@@ -27,6 +28,10 @@ void CitySelect_UpdatePlayer(int ply, int p_kind, int color_idx)
     CitySelectBoardData *md = stc_scene_menu_common->city_select.board_gobj->userdata;
     int *select_color_start = (int *)0x804ab608;
 
+    // remember last p_kind value
+    PKind prev_p_kind = md->ply[ply].p_kind;
+
+    // update values
     md->ply[ply].p_kind = p_kind;
     md->ply[ply].color_idx = color_idx;
 
@@ -34,6 +39,8 @@ void CitySelect_UpdatePlayer(int ply, int p_kind, int color_idx)
     // if (p_kind <= 1 || p_kind == 2)
     //     frame += color_idx;
 
+    KirbyColor *colors = &g_kirby_colors_default[color_idx];
+    
     static ElementColorDesc stc_col_desc[] =
         {
             {.joint_idx = 2, .dobj_idx = 5, .col = 0},  // main fill
@@ -48,16 +55,17 @@ void CitySelect_UpdatePlayer(int ply, int p_kind, int color_idx)
         };
 
     // copy colors to struct
-    stc_col_desc[0].col = &stc_ui_colors[color_idx].main;
-    stc_col_desc[1].col = &stc_ui_colors[color_idx].dark;
-    stc_col_desc[2].col = &stc_ui_colors[color_idx].bright;
-    stc_col_desc[3].col = &stc_ui_colors[color_idx].bright;
-    stc_col_desc[4].col = &stc_ui_colors[color_idx].main;
-    stc_col_desc[5].col = &stc_ui_colors[color_idx].dark;
-    stc_col_desc[6].col = &stc_ui_colors[color_idx].dark;
-    stc_col_desc[7].col = &stc_ui_colors[color_idx].dark;
+    stc_col_desc[0].col = &colors->select_ply;
+    stc_col_desc[1].col = &colors->contrast_a;
+    stc_col_desc[2].col = &colors->contrast_b;
+    stc_col_desc[3].col = &colors->contrast_b;
+    stc_col_desc[4].col = &colors->model[KIRBYPART_SHOE];
+    stc_col_desc[5].col = &colors->model[KIRBYPART_BLUSH];
+    stc_col_desc[6].col = &colors->contrast_a;
+    stc_col_desc[7].col = &colors->contrast_a;
 
     Select_UpdatePlyBoard(md->ply[ply].active_j, p_kind, frame, stc_col_desc);
+    SelectPly_UpdatePlyModel(ply, prev_p_kind, p_kind, color_idx);
 }
 
 void CitySelect_Cursor0Update(int ply, int color_idx)
@@ -83,7 +91,7 @@ void CitySelect_Cursor0Think(GOBJ *g)
     JOBJ *cj = g->hsd_object;
 
     Vec2 pos;
-    CitySelect_GetCursor0Pos(cd->ply, 0, &pos.X, &pos.Y);
+    CitySelect_GetCursor0Pos(cd->ply_sel, 0, &pos.X, &pos.Y);
     cj->trans.X = pos.X;
     cj->trans.Y = pos.Y;
     JObj_SetMtxDirtySub(cj);
@@ -101,17 +109,19 @@ void CitySelect_Cursor0Think(GOBJ *g)
             cd->x1d = 0;
     }
 
+    KirbyColor *colors = &g_kirby_colors_default[cd->color];
+
     // get colors
     GXColor col_start, col_end, col_cur;
     if (cd->x1d == 0)
     {
-        col_start = stc_ui_colors[cd->color].main;
-        col_end = stc_ui_colors[cd->color].dark;
+        col_start = colors->select_ply;
+        col_end = colors->contrast_a;
     }
     else
     {
-        col_start = stc_ui_colors[cd->color].dark;
-        col_end = stc_ui_colors[cd->color].main;
+        col_start = colors->contrast_a;
+        col_end = colors->select_ply;
     }
 
     // lerp colors
@@ -136,7 +146,7 @@ void CitySelect_Cursor1Update(int ply, int color_idx)
 
         // JObj_SetFrameAndRate(cd->background_jobj, color_idx, 0);
 
-        Select_SetUIColor(j, 3, 0, stc_ui_colors[color_idx].main);
+        Select_SetUIColor(j, 3, 0, g_kirby_colors_default[color_idx].select_ply);
     }
 
     return;
@@ -174,24 +184,26 @@ void CitySelect_Cursor5Think(GOBJ *g)
             cd->x1d = 0;
     }
 
+    KirbyColor *colors = &g_kirby_colors_default[cd->color];
+
     // get colors
-    GXColor *col_start, *col_end, col_cur;
+    GXColor col_start, col_end, col_cur;
     if (cd->x1d == 0)
     {
-        col_start = &stc_ui_colors[cd->color].main;
-        col_end = &stc_ui_colors[cd->color].dark;
+        col_start = colors->select_ply;
+        col_end = colors->contrast_a;
     }
     else
     {
-        col_start = &stc_ui_colors[cd->color].dark;
-        col_end = &stc_ui_colors[cd->color].main;
+        col_start = colors->contrast_a;
+        col_end = colors->select_ply;
     }
 
     // lerp colors
     float time = (float)cd->x1c / 10.0;
-    col_cur.r = lerp(col_start->r, col_end->r, time);
-    col_cur.g = lerp(col_start->g, col_end->g, time);
-    col_cur.b = lerp(col_start->b, col_end->b, time);
+    col_cur.r = lerp(col_start.r, col_end.r, time);
+    col_cur.g = lerp(col_start.g, col_end.g, time);
+    col_cur.b = lerp(col_start.b, col_end.b, time);
     col_cur.a = 255;
 
     Select_SetUIColor(cj, 0, 0, col_cur); // border
@@ -221,8 +233,15 @@ void CitySelect_Cursor6Think(GOBJ *g)
         }
     }
 
+    KirbyColor *colors = &g_kirby_colors_default[cd->color];
+
     // update color
-    Select_SetUIColor(cj, 2, 0, stc_ui_colors[cd->color].main); // underside
+    Select_SetUIColor(cj, 2, 0, colors->select_ply); // fill
+    
+    // text color
+    GXColor text_color = (colors->bright_kind == BRIGHTKIND_LIGHT) ? (GXColor){0, 0, 0, 255} : (GXColor){255, 255, 255, 255};
+    Select_SetUIColor(cj, 3, 0, text_color);
+    Select_SetUIColor(cj, 3, 1, text_color);
 }
 
 int CitySelect_GetNextColor(int ply, int dir, int col_idx)
@@ -248,8 +267,8 @@ int CitySelect_GetNextColor(int ply, int dir, int col_idx)
         {
             // clamp
             if (col_idx < 0)
-                col_idx = stc_ui_colors_num - 1;
-            else if (col_idx >= stc_ui_colors_num)
+                col_idx = g_kirby_colors_default_num - 1;
+            else if (col_idx >= g_kirby_colors_default_num)
                 col_idx = 0;
         }
         // check if unlocked
@@ -285,7 +304,7 @@ void CitySelect_LimitNonKirbyColor(int ply)
             int anim_col = Select_ColorToAnim(gd->city_select_ply.ply_color[ply]);
 
             // update all UI elements to reflect this color
-            CitySelect_UpdatePlayer(ply, PKIND_HMN, anim_col);
+            CitySelect_UpdatePlayerBoard(ply, PKIND_HMN, anim_col);
             CitySelect_Cursor0Update(ply, anim_col);
             CitySelect_Cursor1Update(ply, anim_col);
             CitySelect_Cursor5Update(ply, anim_col);
@@ -297,19 +316,18 @@ CODEPATCH_HOOKCREATE(0x800315b0, "mr 3,25\n\t", CitySelect_LimitNonKirbyColor, "
 
 void CitySelect_Init()
 {
-    // City Select Player
-    CODEPATCH_REPLACEFUNC(0x80159f00, CitySelect_UpdatePlayer);
+    // // City Select Player
+    CODEPATCH_REPLACEFUNC(CitySelect_UpdatePlayerBoard, CitySelect_UpdatePlayerBoardCustom);
     CODEPATCH_REPLACEFUNC(0x8015b65c, CitySelect_Cursor0Update);
     CODEPATCH_REPLACEFUNC(0x8015b820, CitySelect_Cursor0Think);
+    CODEPATCH_REPLACEINSTRUCTION(0x8015b620, 0x38800000);       // always use anim0 for cursor1
     CODEPATCH_REPLACEFUNC(0x8015d0e4, CitySelect_Cursor1Update);
-    CODEPATCH_REPLACEFUNC(0x8015f554, CitySelect_Cursor6Think);
     CODEPATCH_REPLACEFUNC(0x8015e1cc, CitySelect_Cursor5Update);
     CODEPATCH_REPLACEFUNC(0x8015e478, CitySelect_Cursor5Think);
-    // CODEPATCH_REPLACEINSTRUCTION(0x8002f28c, 0x2c000000 | stc_ui_colors_num - 1); // city color bound check
-    // CODEPATCH_REPLACEINSTRUCTION(0x8002f2a0, 0x3bc00000 | stc_ui_colors_num - 1); // city color bound check
-    CODEPATCH_REPLACEINSTRUCTION(0x8015b620, 0x38800000); // always use anim0 for cursor1
+    CODEPATCH_REPLACEFUNC(0x8015f554, CitySelect_Cursor6Think);
+    // // CODEPATCH_REPLACEINSTRUCTION(0x8002f28c, 0x2c000000 | stc_ui_colors_num - 1); // city color bound check
+    // // CODEPATCH_REPLACEINSTRUCTION(0x8002f2a0, 0x3bc00000 | stc_ui_colors_num - 1); // city color bound check
 
     CODEPATCH_HOOKAPPLY(0x8002f288);
-
     CODEPATCH_HOOKAPPLY(0x800315b0);
 }

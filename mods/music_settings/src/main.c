@@ -10,6 +10,7 @@
 #include "musicsettings.h"
 #include "music_change.h"
 
+#include "music/music.h"
 #include "wide/wide.h"
 
 WideExport *wide_export;
@@ -72,8 +73,8 @@ ModCredit *mod_credits[] = {
 ModDesc mod_desc = {
     .name = "Music Settings",
     .author = "UnclePunch",
-    .version.major = VERSION_MAJOR,
-    .version.minor = VERSION_MINOR,
+    .version.major = MUSIC_VERSION_MAJOR,
+    .version.minor = MUSIC_VERSION_MAJOR,
     .affects_gameplay = false,
     .save_size = sizeof(struct MusicSettingsSave),
     .credits = mod_credits,

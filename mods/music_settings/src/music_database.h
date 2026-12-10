@@ -1,6 +1,8 @@
 #ifndef MUSICDATABASE_H
 #define MUSICDATABASE_H
 
+#include "music/music.h"
+
 #define SONGS_PER_PLAYLIST 30
 
 typedef enum MusicSettingsPlaylist
@@ -41,12 +43,6 @@ typedef struct PlaylistData
     u16 song_num;
     u16 songs[SONGS_PER_PLAYLIST];
 } PlaylistData;
-
-typedef struct MusicExport
-{
-    int (*SongData_PlayRandomSong)(int volume);
-    int (*SongData_PlayRandomStageSong)();
-} MusicExport;
 
 int SongData_Init();
 void SongData_CountSong(int entrynum);

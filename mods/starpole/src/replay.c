@@ -304,14 +304,22 @@ int Replay_ReqModSave()
     int enable = OSDisableInterrupts();
 
     // request data
-    if (Starpole_Imm(STARPOLE_CMD_REQMODSAVE, 0) <= 0)
+    int size = Starpole_Imm(STARPOLE_CMD_REQMODSAVE, 0);
+    if (size == -1)
     {
         OSReport("Replay: error receiving mod save\n");
         goto CLEANUP;
     }
 
+    // ensure our buffer can hold this data
+    if (size > STARPOLE_MODSAVE_SIZE)
+    {
+        OSReport("Replay: incoming mod save larger than %d bytes\n", STARPOLE_MODSAVE_SIZE);
+        goto CLEANUP;
+    }
+
     // receive it
-    if (!Starpole_DMA(starpole_buf, starpole_buf->mod_save.size, EXI_READ))
+    if (!Starpole_DMA(starpole_buf, size, EXI_READ))
         goto CLEANUP;
 
     result = 1;
@@ -600,10 +608,7 @@ void Playback_BackupMatch()
     if (replay_mode == REPLAY_RECORD)
     {
         // send mod data
-        starpole_buf->mod_save.size = Hoshi_GetBackupSize();
-        if (starpole_buf->mod_save.size > STARPOLE_MODSAVE_SIZE)
-            assert("Hoshi_GetBackupSize() > STARPOLE_MODSAVE_SIZE");
-        starpole_buf->mod_save.num = Hoshi_BackupModSave(starpole_buf->mod_save.data);
+        Starpole_BackupModSave(&starpole_buf->mod_save);
         Replay_SendModSave();
         
         GameData *gp = Gm_GetGameData();
@@ -842,13 +847,10 @@ void Replay_On3DLoadStart()
         if (Replay_ReqModSave())
         {
             // backup current mod save data
-            current_mod_save->size = Hoshi_GetBackupSize();
-            if (current_mod_save->size > STARPOLE_MODSAVE_SIZE)
-                assert("Hoshi_GetBackupSize() > STARPOLE_MODSAVE_SIZE");
-            current_mod_save->num = Hoshi_BackupModSave(current_mod_save->data);
+            Starpole_BackupModSave(current_mod_save);
 
             // restore replay's mod save data
-            Hoshi_RestoreModSave(starpole_buf->mod_save.data, starpole_buf->mod_save.num);
+            Starpole_RestoreModSave(&starpole_buf->mod_save);
         }
         else
             current_mod_save->size = 0;
@@ -917,6 +919,6 @@ void Replay_On3DExit()
     if (replay_mode == REPLAY_PLAYBACK)
     {
         if (current_mod_save->size > 0)
-            Hoshi_RestoreModSave(current_mod_save->data, current_mod_save->num);
+            Starpole_RestoreModSave(current_mod_save);
     }
 }

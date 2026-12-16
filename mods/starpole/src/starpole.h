@@ -148,6 +148,9 @@ void Starpole_Init();
 void Starpole_LoadAsset();
 void Starpole_DisplayAsset();
 
+int Starpole_BackupModSave(StarpoleDataModSave *mod_save);
+int Starpole_RestoreModSave(StarpoleDataModSave *mod_save);
+
 void TextConsole_Init();
 void TextConsole_AddString(float x, float y, char *fmt, ...);
 

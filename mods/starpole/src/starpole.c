@@ -95,7 +95,7 @@ int Starpole_DMA(StarpoleBuffer *buf, int size, EXIMode mode)
     // ensure buffer and size is 32 byte aligned
     if ((int)buf % 32 != 0)
     {
-        OSReport("Starpole: buffer has alignment error\n");
+        OSReport("Starpole: buffer not aligned\n");
         assert("0");
     }
 
@@ -216,6 +216,27 @@ StarpoleDataTest *Test_GetString()
 CLEANUP:
     OSRestoreInterrupts(enable);
     return result;
+}
+
+// mod save backup and restore
+int Starpole_BackupModSave(StarpoleDataModSave *mod_save)
+{
+    // determine size of the backup
+    mod_save->size = Hoshi_GetBackupSize();
+
+    // ensure our buffer can contain the save data
+    if (mod_save->size > STARPOLE_MODSAVE_SIZE)
+        assert("Hoshi_GetBackupSize() > STARPOLE_MODSAVE_SIZE");
+
+    // copy mod save data to buffer
+    mod_save->num = Hoshi_BackupModSave(starpole_buf->mod_save.data);
+}
+int Starpole_RestoreModSave(StarpoleDataModSave *mod_save)
+{
+    if (mod_save->size > STARPOLE_MODSAVE_SIZE)
+        assert("Hoshi_GetBackupSize() > STARPOLE_MODSAVE_SIZE");
+
+    Hoshi_RestoreModSave(mod_save->data, mod_save->num);
 }
 
 // onscreen console

@@ -81,6 +81,7 @@ ModDesc mod_desc = {
     .author = "UnclePunch",
     .version.major = WIDE_VERSION_MAJOR,
     .version.minor = WIDE_VERSION_MINOR,
+    .affects_gameplay = false,
     .credits = mod_credits,
     .option_desc = &mod_settings,
     .OnBoot = OnBoot,

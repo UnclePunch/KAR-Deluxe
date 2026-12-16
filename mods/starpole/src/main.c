@@ -39,6 +39,8 @@ void OnSaveLoaded()
 {
     music_export = Hoshi_ImportMod("Music Settings", MUSIC_VERSION_MAJOR, MUSIC_VERSION_MINOR);
     wide_export = Hoshi_ImportMod("Widescreen", WIDE_VERSION_MAJOR, WIDE_VERSION_MINOR);
+
+    Netsync_SyncGameData();
 }
 
 void OnSceneChange()

@@ -28,6 +28,7 @@ void (*HSD_InsertIntoPadQueue)(PADStatus *status, int unk) = (void *)0x80412480;
 void (*HSD_PadConsume)() = (void *)0x80062978;
 
 extern StarpoleDataDolphin *dolphin_data;
+extern StarpoleBuffer *starpole_buf;
 
 DebugPadData g_debug_pad = {.head = 0};
 
@@ -180,6 +181,56 @@ u32 Netplay_RequestSave(u32 frame_idx)
 CLEANUP:
     OSRestoreInterrupts(enable);
     return confirm_frame;
+}
+int Netplay_SyncGameSave(StarpoleDataModSave *mod_save)
+{
+    int result = 0;
+    int enable = OSDisableInterrupts();
+
+    bp();
+    
+    // notify of incoming data
+    if (Starpole_Imm(STARPOLE_CMD_NETGAMESAVESEND, 0) == 0)
+    {
+        NetLog("Starpole: unable to send mod save.\n");
+        goto CLEANUP;
+    }
+
+    int outgoing_size = sizeof(mod_save->num) + 
+                        sizeof(mod_save->size) + 
+                        mod_save->size;
+
+    // send it
+    if (!Starpole_DMA((StarpoleBuffer *)mod_save, outgoing_size, EXI_WRITE))
+        goto CLEANUP;
+
+    // notify of request and get size of the incoming data
+    int incoming_size;
+    do
+        incoming_size = Starpole_Imm(STARPOLE_CMD_NETGAMESAVERECV, 0);
+    while (incoming_size == -1);
+
+    if (incoming_size == 0)
+    {
+        NetLog("Starpole: no mod data received.\n");
+        goto CLEANUP;
+    }
+
+    if (incoming_size > STARPOLE_MODSAVE_SIZE)
+    {
+        NetLog("Starpole: incoming mod save too large.\n");
+        goto CLEANUP;
+    }
+
+    // receive it
+    if (!Starpole_DMA((StarpoleBuffer *)mod_save, incoming_size, EXI_READ))
+        goto CLEANUP;
+
+    result = 1;
+
+CLEANUP:
+    OSRestoreInterrupts(enable);
+    return result;
 }
 int Netplay_SendInputs(PADStatus *status)
 {
@@ -459,6 +510,17 @@ int Netplay_CheckRender()
 
 }
 CODEPATCH_HOOKCONDITIONALCREATE(0x80006a8c, "", Netplay_CheckRender, "", 0, "", 0x80006b28)
+
+void Netsync_SyncGameData()
+{
+    // send over our save data (disregarded if not the host)
+    Starpole_BackupModSave(&starpole_buf->mod_save);
+
+    // restore save data that dolphin sent us
+    if (Netplay_SyncGameSave(&starpole_buf->mod_save))
+        Starpole_RestoreModSave(&starpole_buf->mod_save);
+
+}
 
 void Netsync_AdjustGameLoop()
 {

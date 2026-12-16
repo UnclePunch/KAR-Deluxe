@@ -144,6 +144,8 @@ typedef struct
 } FGMDebugLog;
 
 void Netsync_Init();
+void Netsync_SyncGameData();
+
 void PadAlarm_NetplayLockstep();
 
 void Netsync_CreateRNGText();

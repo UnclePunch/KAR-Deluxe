@@ -20,12 +20,14 @@
 #include "code_patch/code_patch.h"
 #include "text_joint/text_joint.h"
 
+#include "wide/wide.h"
 #include "music/music.h"
 
 StarpoleDataDolphin *dolphin_data;
 extern StarpoleExport starpole_export; 
 extern ReplayMode replay_mode;
 extern MusicExport *music_export;
+extern WideExport *wide_export;
 
 HSD_Archive *netplay_archive;
 
@@ -459,7 +461,7 @@ void Netplay_CreateInputDisplay()
         } ;
         static struct InputPosParam pos_param_1p = {.offset = {-22.2, -7.8}, .scale = 1.2};
         static struct InputPosParam pos_param_2p = {.offset = {-26, -9.3}, .scale = 0.7};
-        static struct InputPosParam pos_param_3p = {.offset = {-11.7, -5.3}, .scale = 0.5};
+        static struct InputPosParam pos_param_4p = {.offset = {-11.7, -5.3}, .scale = 0.5};
         struct InputPosParam *pos_param;
         switch (Gm_GetPlyViewNum())
         {
@@ -472,7 +474,7 @@ void Netplay_CreateInputDisplay()
                 break; 
             case 3:
             case 4:
-                pos_param = &pos_param_3p;
+                pos_param = &pos_param_4p;
                 break; 
         }
         j->trans.X += pos_param->offset.X;
@@ -482,6 +484,9 @@ void Netplay_CreateInputDisplay()
         JObj_SetMtxDirtySub(j);
 
         JObj_AddSetAnim(j, 0, set[0], 0, 0);
+
+        if (wide_export)
+            wide_export->HUDAdjust_Element(g, 0, true, SPLITKIND_GAME, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
     }
 }
 void Netplay_UpdateInputDisplay(GOBJ *g)

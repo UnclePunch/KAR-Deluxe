@@ -11,10 +11,12 @@
 #include "netsync.h"
 #include "playback.h"
 
+#include "wide/wide.h"
 #include "music/music.h"
 
 StarpoleExport starpole_export = {0};
-MusicExport *music_export;
+MusicExport *music_export = 0;
+WideExport *wide_export = 0;
 
 OptionDesc mod_settings = {
     .name = "Starpole",
@@ -36,6 +38,7 @@ void OnBoot()
 void OnSaveLoaded()
 {
     music_export = Hoshi_ImportMod("Music Settings", MUSIC_VERSION_MAJOR, MUSIC_VERSION_MINOR);
+    wide_export = Hoshi_ImportMod("Widescreen", WIDE_VERSION_MAJOR, WIDE_VERSION_MINOR);
 }
 
 void OnSceneChange()

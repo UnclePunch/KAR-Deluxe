@@ -41,14 +41,18 @@ GOBJ *SignalGo_Create(int ply)
     gp->timer = 0;
     gp->state = 0;
 
-    // adjust position for multiple viewports
-    JOBJ *j = g->hsd_object;
-    HUDElementData *plyview_data = g3d->plyview_pos_gobj->userdata;
-    int anim_id = g3d->plyview_num - 1;
-    
-    j->trans = plyview_data->ply_hud.pos[Ply_GetViewIndex(ply)];
-    JObj_SetMtxDirtySub(j);
+    int plyview_num = g3d->plyview_num;
 
+    // adjust position for multiple viewports
+    if (plyview_num > 1)
+    {
+        JOBJ *j = g->hsd_object;
+        HUDElementData *plyview_data = g3d->plyview_pos_gobj->userdata;
+        j->trans = plyview_data->ply_hud.pos[Ply_GetViewIndex(ply)];
+        JObj_SetMtxDirtySub(j);
+    }
+
+    int anim_id = plyview_num - 1;
     JObj_AddSetAnim(g->hsd_object, anim_id, signalgo_set[0], 0, 0);
 
     // adjust for widescreen

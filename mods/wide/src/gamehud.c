@@ -419,7 +419,7 @@ void HUDAdjust_Element(GOBJ *g, int joint_index, int is_offset, SplitscreenKind 
     }
 
     // add to existing postion
-    if (is_offset)
+    if (is_offset && !is_split)     // we hook AFTER the plyview_offset transform is applied, so only apply the offset for fullscreen HUD (i know this is turbo ass, i should look into render-time position shifts)
     {
         pos_offset.X += j->trans.X;
         pos_offset.Y += j->trans.Y;
@@ -539,7 +539,7 @@ void HUDAdjust_RightTopAlign(GOBJ *g)
 }
 void HUDAdjust_RightBottomAlign(GOBJ *g)
 {
-    HUDAdjust_Element(g, 0, false, SPLITKIND_GAME, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
+    HUDAdjust_Element(g, 0, true, SPLITKIND_GAME, WIDEALIGN_RIGHT, HEIGHTALIGN_BOTTOM);
 }
 CODEPATCH_HOOKCREATE(0x80118e70, "mr 3,28\n\t", HUDAdjust_RightBottomAlign, "", 0)
 CODEPATCH_HOOKCREATE(0x801181c8, "mr 3,27\n\t", HUDAdjust_RightBottomAlign, "", 0) // speedometer outer

@@ -139,6 +139,11 @@ sync save pipeline:
         when ready player count == player num, send packet to clients to advance, and have server advance
     4. clients receive packet to advance
 
+playing a replay while viewing a replay displays:
+48:58:890 Core\HW\EXI\EXI_DeviceIPL.cpp:307 N[OSREPORT]: mod "" not present
+48:58:891 Core\HW\EXI\EXI_DeviceIPL.cpp:307 N[OSREPORT]: assertion "mod_save" failed in src/save.c on line 716.
+
+
 remove non-gameplay affecting settings from menus
 must sync saves after all OnSaveLoadeds run!!
 

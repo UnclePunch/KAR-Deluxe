@@ -562,11 +562,7 @@ void Netplay_RenderInputDisplay(GOBJ *g, int pass)
 void Netplay_MusicChange(GOBJ *g)
 {
     if (Pad_GetDown(dolphin_data->netplay.ply) & PAD_BUTTON_DPAD_DOWN)
-    {
-        int rng_backup = **stc_rng_seed;
         music_export->SongData_PlayRandomStageSong();
-        **stc_rng_seed = rng_backup;
-    }
 }
 
 // frame budget test

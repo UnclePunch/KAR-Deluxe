@@ -187,8 +187,6 @@ int Netplay_SyncGameSave(StarpoleDataModSave *mod_save)
     int result = 0;
     int enable = OSDisableInterrupts();
 
-    bp();
-    
     // notify of incoming data
     if (Starpole_Imm(STARPOLE_CMD_NETGAMESAVESEND, 0) == 0)
     {
@@ -1076,7 +1074,7 @@ void Netsync_CreateRNGText()
 }
 void Netsync_UpdateRNGText()
 {
-    Text_SetText(rng_text, 0, "RNG Seed: %08X", **stc_rng_seed);
+    Text_SetText(rng_text, 0, "RNG Seed: %08X", **stc_rand_seed_ptr);
 }
 
 static Text *frame_text;

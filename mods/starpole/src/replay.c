@@ -740,26 +740,26 @@ void (*ParticleUnk2)(int flag) = (void *)0x804324ec;
 int ptcl_rng_seed = 0;
 void Particle_InitRNG()
 {
-    ptcl_rng_seed = **stc_rng_seed;
+    ptcl_rng_seed = **stc_rand_seed_ptr;
 }
 CODEPATCH_HOOKCREATE(0x80233994, "", Particle_InitRNG, "", 0)
 void Particle1_Think()
 {
-    int *orig_rng_ptr = *stc_rng_seed;
+    int *orig_rng_ptr = *stc_rand_seed_ptr;
     
-    *stc_rng_seed = &ptcl_rng_seed;
+    *stc_rand_seed_ptr = &ptcl_rng_seed;
     ParticleUnk1(0);
     ParticleUnk2(0);
-    *stc_rng_seed = orig_rng_ptr;
+    *stc_rand_seed_ptr = orig_rng_ptr;
 }
 void Particle2_Think()
 {
-    int *orig_rng_ptr = *stc_rng_seed;
+    int *orig_rng_ptr = *stc_rand_seed_ptr;
 
-    *stc_rng_seed = &ptcl_rng_seed;
+    *stc_rand_seed_ptr = &ptcl_rng_seed;
     ParticleUnk1(0xFFFD0000);
     ParticleUnk2(0xFFFD0000);
-    *stc_rng_seed = orig_rng_ptr;
+    *stc_rand_seed_ptr = orig_rng_ptr;
 }
 
 // Injection to increment the match instance variable

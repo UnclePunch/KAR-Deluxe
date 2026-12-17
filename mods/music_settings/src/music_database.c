@@ -14,6 +14,7 @@
 #include "fst/fst.h"
 
 // Music Database
+int music_rand_seed;
 int stc_cur_playing_entrynum = -1;
 int stc_song_num = 0;
 SongData *stc_song_data;
@@ -79,6 +80,8 @@ static char *stc_vanilla_song_names[] = {
 };
 int SongData_Init()
 {
+    music_rand_seed = **stc_rand_seed_ptr;   // init music rng seed to the games rng seed so its a diff value each boot
+
     // count songs
     // FST_ForEachInFolder("audio/jp", ".hps", 1, SongData_CountSong, 0);    // count vanilla songs
     for (int i = 0; i < 62; i++)
@@ -218,6 +221,16 @@ MusicSettingsPlaylistMode SongData_GetPlaylistMode(MusicSettingsPlaylist playlis
     return stc_playlist_data[playlist].mode;
 }
 
+int SongData_Randi(int max)
+{
+    int *orig_rand_seed_ptr = *stc_rand_seed_ptr;
+    *stc_rand_seed_ptr = &music_rand_seed;
+    int rand_out = HSD_Randi(max);
+    *stc_rand_seed_ptr = orig_rand_seed_ptr;
+
+    return rand_out;
+}
+
 int SongData_PlayFromPlaylist(MusicSettingsPlaylist playlist, int volume)
 {
     switch (stc_playlist_data[playlist].mode)
@@ -239,7 +252,7 @@ int SongData_PlayFromPlaylist(MusicSettingsPlaylist playlist, int volume)
             return 0;
         }
 
-        int rand_entry = HSD_Randi(song_num);
+        int rand_entry = SongData_Randi(song_num);
         
         // find this song
         int song_to_play = 0;
@@ -269,7 +282,7 @@ int SongData_PlayFromPlaylist(MusicSettingsPlaylist playlist, int volume)
         // // get a random song
         // do
         // {
-        //     rand_song_idx = HSD_Randi(stc_song_num);
+        //     rand_song_idx = SongData_Randi(stc_song_num);
         // } while (rand_song_idx == stc_cur_playing_entrynum);
 
         // SongData_PlaySong(rand_song_idx, volume); // play it
@@ -324,7 +337,7 @@ int SongData_PlayRandomSong(int volume)
     int rand_song_idx;
     do
     {
-        rand_song_idx = valid_arr[HSD_Randi(valid_num)];
+        rand_song_idx = valid_arr[SongData_Randi(valid_num)];
     } while (stc_song_data[rand_song_idx].entrynum == stc_cur_playing_entrynum);
 
     HSD_Free(valid_arr); // immediately free before other allocs occur as to not fragment the heap

@@ -139,17 +139,8 @@ sync save pipeline:
         when ready player count == player num, send packet to clients to advance, and have server advance
     4. clients receive packet to advance
 
-
-init this in NetPlaySever when starting a sync
-    m_save_data_synced_players = 0;
-
-Save > No Data will load the local save on each machine
 remove non-gameplay affecting settings from menus
 must sync saves after all OnSaveLoadeds run!!
-KO hud effect in 1p is placed at center of screen
-signalGo in 1p mode crashes
-DamageP portrait missing
-clients should check to make sure they dont have any affects_gameplay mods missing from the net sync
-All players' game saves synchronized. appears 2x on host, doesnt appear on clients
 
+Save > No Data will load the local save on each machine
 using No Data is saving to the hosts memcard?

@@ -477,10 +477,11 @@ void Netplay_CreateInputDisplay()
                 pos_param = &pos_param_4p;
                 break; 
         }
-        j->trans.X += pos_param->offset.X;
-        j->trans.Y += pos_param->offset.Y;
-        j->scale.X *= pos_param->scale;
-        j->scale.Y *= pos_param->scale;
+        JOBJ *transN_j = JObj_GetIndex(j, 1);
+        transN_j->trans.X += pos_param->offset.X;
+        transN_j->trans.Y += pos_param->offset.Y;
+        transN_j->scale.X *= pos_param->scale;
+        transN_j->scale.Y *= pos_param->scale;
         JObj_SetMtxDirtySub(j);
 
         JObj_AddSetAnim(j, 0, set[0], 0, 0);
@@ -503,7 +504,7 @@ void Netplay_UpdateInputDisplay(GOBJ *g)
 
     RiderData *rd = r->userdata;
 
-    JOBJ *stick_j = JObj_GetIndex(j, 2);
+    JOBJ *stick_j = JObj_GetIndex(j, 3);
     stick_j->trans.X = rd->input.lstick.X * (1.3 / 0.76);
     stick_j->trans.Y = rd->input.lstick.Y * (1.3 / 0.76);
     JObj_SetMtxDirtySub(stick_j);
@@ -515,11 +516,11 @@ void Netplay_UpdateInputDisplay(GOBJ *g)
     } ;
     static struct ButtonParam button_param[] = {
         {
-            .joint_idx = 3,
+            .joint_idx = 4,
             .button_mask = PAD_BUTTON_A,
         },
         {
-            .joint_idx = 4,
+            .joint_idx = 5,
             .button_mask = PAD_BUTTON_B,
         },
         // {

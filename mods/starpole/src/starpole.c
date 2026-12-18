@@ -229,7 +229,7 @@ int Starpole_BackupModSave(StarpoleDataModSave *mod_save)
         assert("Hoshi_GetBackupSize() > STARPOLE_MODSAVE_SIZE");
 
     // copy mod save data to buffer
-    mod_save->num = Hoshi_BackupModSave(starpole_buf->mod_save.data);
+    mod_save->num = Hoshi_BackupModSave(mod_save->data);
 }
 int Starpole_RestoreModSave(StarpoleDataModSave *mod_save)
 {

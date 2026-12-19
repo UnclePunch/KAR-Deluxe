@@ -77,16 +77,16 @@ void Accessory_Think(GOBJ *a)
 
         // decompose matrix
         Vec3 scale, rot, pos;
-        HSD_MtxGetScale(&bone->rotMtx, &scale);
-        HSD_MtxGetRotation(&bone->rotMtx, &rot);
-        HSD_MtxGetTranslate(&bone->rotMtx, &pos);
+        HSD_MtxGetScale(bone->rotMtx, &scale);
+        HSD_MtxGetRotation(bone->rotMtx, &rot);
+        HSD_MtxGetTranslate(bone->rotMtx, &pos);
 
         // // move with fighter model shift
         // pos.X += fp->dmg.vibrate_offset.X;
         // pos.Y += fp->dmg.vibrate_offset.Y;
 
         // rebuild matrix
-        HSD_MtxSRT(&aj->rotMtx, &scale, &rot, &pos, 0);
+        HSD_MtxSRT(aj->rotMtx, &scale, &rot, &pos, 0);
         aj->flags |= (JOBJ_USER_DEFINED_MTX | JOBJ_MTX_INDEPEND_PARENT | JOBJ_MTS_INDEPEND_SRT);
         JObj_SetMtxDirtySub(aj);
 

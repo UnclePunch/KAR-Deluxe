@@ -99,7 +99,7 @@ void RotateToward(
 }
 
 void GetChildDirection(
-    Mtx *matrix,
+    Mtx matrix,
     DynamicJoint* child,
     Vec3* outDirection)
 {
@@ -155,7 +155,7 @@ void DampRotation(DynamicJoint *joint)
 
 void UpdateJointRotation(
     DynamicJoint* joint,
-    Mtx *parentMatrix,
+    Mtx parentMatrix,
     Vec3* fromDirection,
     Vec3* toDirection)
 {
@@ -204,7 +204,7 @@ void UpdateJointRotation(
     //
     PSMTXTranspose(
         parentMatrix,
-        &inverse);
+        inverse);
 
     //
     // localAxis =
@@ -212,7 +212,7 @@ void UpdateJointRotation(
     //
     
     PSMTXMultVecSR(
-        &inverse,
+        inverse,
         &rotationAxis,
         &localAxis);
 
@@ -382,7 +382,7 @@ void SimulateBone(
     Dynamics *d,
     DynamicJoint *bone,
     DynamicJoint *child,
-    Mtx *parentMatrix)
+    Mtx parentMatrix)
 {
     Mtx restMatrix;
     Mtx currentMatrix;
@@ -400,11 +400,11 @@ void SimulateBone(
     //     (translationMatrix * parentMatrix));
     //
 
-    HSD_MtxSRT(&restMatrix, &bone->scale, &bone->rest_rotation, &bone->position, 0);
+    HSD_MtxSRT(restMatrix, &bone->scale, &bone->rest_rotation, &bone->position, 0);
     PSMTXConcat(
         parentMatrix,
-        &restMatrix,
-        &restMatrix);
+        restMatrix,
+        restMatrix);
 
     //
     // currentMatrix =
@@ -413,18 +413,18 @@ void SimulateBone(
     //     (translationMatrix * parentMatrix));
     //
 
-    HSD_MtxSRT(&currentMatrix, &bone->scale, &bone->rotation, &bone->position, 0);
+    HSD_MtxSRT(currentMatrix, &bone->scale, &bone->rotation, &bone->position, 0);
     PSMTXConcat(
         parentMatrix,
-        &currentMatrix,
-        &currentMatrix);
+        currentMatrix,
+        currentMatrix);
 
     //
     // bone.WorldPosition =
     //     currentMatrix.ExtractTranslation();
     //
 
-    HSD_MtxGetTranslate(&currentMatrix, &bone->world_pos);
+    HSD_MtxGetTranslate(currentMatrix, &bone->world_pos);
 
     //
     // restDirection =
@@ -432,7 +432,7 @@ void SimulateBone(
     //
 
     GetChildDirection(
-        &restMatrix,
+        restMatrix,
         child,
         &restDirection);
 
@@ -442,7 +442,7 @@ void SimulateBone(
     //
 
     GetChildDirection(
-        &currentMatrix,
+        currentMatrix,
         child,
         &currentDirection);
 
@@ -520,10 +520,10 @@ void SimulateBone(
     //     (translationMatrix * parentMatrix));
     //
     
-    HSD_MtxSRT(&currentMatrix, &bone->scale, &bone->rotation, &bone->position, 0);
+    HSD_MtxSRT(currentMatrix, &bone->scale, &bone->rotation, &bone->position, 0);
     PSMTXConcat(
         parentMatrix,
-        &currentMatrix,
+        currentMatrix,
         parentMatrix);
 }
 
@@ -604,13 +604,13 @@ Dynamics *Dynamics_Create(JOBJ *root, DynamicsDesc *desc)
     return d;
 }
 
-void Dynamics_UpdateFinalBonePosition(Dynamics *d, Mtx *matrix)
+void Dynamics_UpdateFinalBonePosition(Dynamics *d, Mtx matrix)
 {
     DynamicJoint *last = &d->bones[d->bone_num - 1];
 
     Mtx local;
-    HSD_MtxSRT(&local, &last->scale, &last->rotation, &last->position, 0);
-    PSMTXConcat(matrix, &local, matrix);
+    HSD_MtxSRT(local, &last->scale, &last->rotation, &last->position, 0);
+    PSMTXConcat(matrix, local, matrix);
 
     HSD_MtxGetTranslate(matrix, &last->world_pos);
 }
@@ -626,8 +626,8 @@ void Dynamics_Think(Dynamics *d)
 
     //
     Mtx mtx;
-    PSMTXIdentity(&mtx);
-    PSMTXCopy(&d->bones->joint->parent->rotMtx, &mtx);
+    PSMTXIdentity(mtx);
+    PSMTXCopy(d->bones->joint->parent->rotMtx, mtx);
 
     for (int i = 0; i < d->bone_num - 1; i++)
     {
@@ -635,10 +635,10 @@ void Dynamics_Think(Dynamics *d)
             d,
             &d->bones[i],
             &d->bones[i + 1],
-            &mtx);
+            mtx);
     }
 
-    Dynamics_UpdateFinalBonePosition(d, &mtx);
+    Dynamics_UpdateFinalBonePosition(d, mtx);
     
     // apply rotations to model
     for (int i = 0; i < d->bone_num - 1; i++)

@@ -362,12 +362,12 @@ void MusicSettings_CameraThink(GOBJ *gobj) // 8022BA1C
     VECNormalize(&cross, &cross);
 
     // Y axis
-    C_MTXRotAxisRad(&m, &cross, rotate_amt.Y * M_1DEGREE);
-    MTXMultVec(&m, &cobj_eye, &cobj_eye);
+    C_MTXRotAxisRad(m, &cross, rotate_amt.Y * M_1DEGREE);
+    MTXMultVec(m, &cobj_eye, &cobj_eye);
 
     // X axis
-    C_MTXRotAxisRad(&m, &identity, rotate_amt.X * M_1DEGREE);
-    MTXMultVec(&m, &cobj_eye, &cobj_eye);
+    C_MTXRotAxisRad(m, &identity, rotate_amt.X * M_1DEGREE);
+    MTXMultVec(m, &cobj_eye, &cobj_eye);
 
     // scale mtx
     VECScale(&cobj_eye,
@@ -1160,8 +1160,8 @@ float SongScroll_GetAmount(Text *t)
     float width = TextJoint_GetWidth(t);
 
     JObj_SetupMtxSub(j);
-    HSD_MtxGetTranslate(&j->rotMtx, &trans);
-    HSD_MtxGetScale(&j->rotMtx, &scale);
+    HSD_MtxGetTranslate(j->rotMtx, &trans);
+    HSD_MtxGetScale(j->rotMtx, &scale);
 
     float max_visible = (SONG_VISIBLE_WIDTH * scale.X);
 

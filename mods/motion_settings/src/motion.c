@@ -153,7 +153,7 @@ void Motion_BorderGX(GOBJ *g, int pass)
 void Motion_DrawBoxWithLines(Vec3 *tr, Vec3 *bl, int width, GXColor *color)
 {
     HSD_StateInitDirect(GX_VTXFMT0, 2);
-    GXLoadPosMtxImm(&COBJ_GetCurrent()->view_mtx, GX_PNMTX0);
+    GXLoadPosMtxImm(COBJ_GetCurrent()->view_mtx, GX_PNMTX0);
     GXSetLineWidth(width, 5);
     GXBegin(GX_LINES, GX_VTXFMT0, 8);
 
@@ -186,7 +186,7 @@ void Motion_DrawBoxWithLines(Vec3 *tr, Vec3 *bl, int width, GXColor *color)
 void Motion_DrawLine(float x1, float y1, float x2, float y2, int width, GXColor *color)
 {
     HSD_StateInitDirect(GX_VTXFMT0, 2);
-    GXLoadPosMtxImm(&COBJ_GetCurrent()->view_mtx, GX_PNMTX0);
+    GXLoadPosMtxImm(COBJ_GetCurrent()->view_mtx, GX_PNMTX0);
     GXSetLineWidth(width, 5);
     GXBegin(GX_LINES, GX_VTXFMT0, 2);
 

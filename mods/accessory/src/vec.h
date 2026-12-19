@@ -5,13 +5,11 @@
 #include "os.h"
 #include <math.h>
 
-void PSMTXQuat(Mtx *mtx, Quaternion *q);
+void PSMTXQuat(Mtx mtx, Quaternion *q);
 
-void PSMTXMultVecSR(Mtx *mtx, Vec3 *, Vec3 *);
+void PSMTXMultVecSR(Mtx mtx, Vec3 *, Vec3 *);
 
-void PSMTXTrans(Mtx *mtx, float x, float y, float z);
-void PSMTXScale(Mtx *mtx, float x, float y, float z);
-void PSMTXTranspose(Mtx *mtx, Mtx *o);
+void PSMTXTrans(Mtx mtx, float x, float y, float z);
 
 void VECSubtract(Vec3 *a, Vec3 *b, Vec3 *ab);
 void VECNormalize(Vec3 *, Vec3 *);
@@ -162,8 +160,8 @@ static void Quat_FromEuler(Quaternion *q, Vec3 *e)
 static void Quat_ToEuler(Quaternion* q, Vec3* e)
 {
     Mtx m;
-    PSMTXQuat(&m, q);
-    HSD_MtxGetRotation(&m, e);
+    PSMTXQuat(m, q);
+    HSD_MtxGetRotation(m, e);
 }
 
 

@@ -695,12 +695,12 @@ void CitySettings_CameraThink(GOBJ *gobj) // 8022BA1C
     VECNormalize(&cross, &cross);
 
     // Y axis
-    C_MTXRotAxisRad(&m, &cross, rotate_amt.Y * M_1DEGREE);
-    MTXMultVec(&m, &cobj_eye, &cobj_eye);
+    C_MTXRotAxisRad(m, &cross, rotate_amt.Y * M_1DEGREE);
+    MTXMultVec(m, &cobj_eye, &cobj_eye);
 
     // X axis
-    C_MTXRotAxisRad(&m, &identity, rotate_amt.X * M_1DEGREE);
-    MTXMultVec(&m, &cobj_eye, &cobj_eye);
+    C_MTXRotAxisRad(m, &identity, rotate_amt.X * M_1DEGREE);
+    MTXMultVec(m, &cobj_eye, &cobj_eye);
 
     // scale mtx
     VECScale(&cobj_eye,
@@ -949,8 +949,8 @@ void Text_CopyJointPosition(Text *t, JOBJ *j)
     JObj_SetupMtxSub(j);
 
     // get values
-    HSD_MtxGetTranslate(&j->rotMtx, &trans); // get transform
-    HSD_MtxGetScale(&j->rotMtx, &scale);     // get scale
+    HSD_MtxGetTranslate(j->rotMtx, &trans); // get transform
+    HSD_MtxGetScale(j->rotMtx, &scale);     // get scale
 
     t->trans = (Vec3){trans.X, -trans.Y, trans.Z};
     t->viewport_scale = (Vec2){0.043 * scale.X, 0.05 * scale.Y};

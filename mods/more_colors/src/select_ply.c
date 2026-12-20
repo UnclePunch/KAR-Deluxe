@@ -325,12 +325,12 @@ void SelectPly_CreateModelView()
         (Gm_GetCityMode() == CITYMODE_TRIAL || Gm_GetCityMode() == CITYMODE_STADIUM))))
         return;
 
-    GOBJ* cur = (*stc_gobj_gxlink_head)[stc_gobj_init_data->gx_link_max + 1];
-    while (cur != NULL) 
-    {
-        OSReport("%p\n", cur);
-        cur = cur->next_gx;
-    }
+    // GOBJ* cur = (*stc_gobj_gxlink_head)[stc_gobj_init_data->gx_link_max + 1];
+    // while (cur != NULL) 
+    // {
+    //     OSReport("%p\n", cur);
+    //     cur = cur->next_gx;
+    // }
 
     AudioTrack_Init();
 

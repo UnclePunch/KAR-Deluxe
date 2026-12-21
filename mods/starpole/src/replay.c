@@ -821,7 +821,16 @@ void Replay_On3DLoadStart()
     else if (Playback_IsMajor())
     {
         replay_mode = REPLAY_PLAYBACK;
-        Gm_GetGameData()->major_cur = MJRKIND_CITY; // need to spoof this??
+
+        // TO-DO, determine the type of major from the replay and spoof the scene accordingly.
+        // need to spoof this so the preload update loads the necessary files and also so 3DMinorLoad
+        // follows the correct conditional paths for initilization
+        //
+        // NOTE, once we do this we can longer reliably determine that we are in the playback major scene.
+        // not sure if this matters but worth nothing. maybe i can use a different variable if i need to know
+        // beyond this point, or just reference replay_mode?
+        // 
+        Gm_GetGameData()->major_cur = MJRKIND_CITY;
     }
     else
     {

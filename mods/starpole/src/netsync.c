@@ -511,6 +511,9 @@ CODEPATCH_HOOKCONDITIONALCREATE(0x80006a8c, "", Netplay_CheckRender, "", 0, "", 
 
 void Netsync_SyncGameData()
 {
+    if (!Starpole_IsPresent())
+        return;
+
     // send over our save data (disregarded if not the host)
     Starpole_BackupModSave(&starpole_buf->mod_save);
 

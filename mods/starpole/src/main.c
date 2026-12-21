@@ -65,6 +65,7 @@ void OnFrameEnd()
 
 void On3DLoadStart()
 {
+    Playback_On3DLoad();
     Replay_On3DLoadStart();
     Netplay_On3DLoadStart();
     Netsync_On3DLoadStart();

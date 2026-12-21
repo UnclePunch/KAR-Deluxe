@@ -149,3 +149,6 @@ must sync saves after all OnSaveLoadeds run!!
 
 Save > No Data will load the local save on each machine
 using No Data is saving to the hosts memcard?
+
+enable server browser by default
+audio bugs, sounds cut off early

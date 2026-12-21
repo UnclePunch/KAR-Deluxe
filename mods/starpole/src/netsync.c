@@ -521,6 +521,28 @@ void Netsync_SyncGameData()
     if (Netplay_SyncGameSave(&starpole_buf->mod_save))
         Starpole_RestoreModSave(&starpole_buf->mod_save);
 
+    // spoofing everything as unlocked i guess since differing checklists and settings
+    // will cause a deync when navigating menus
+    
+    // skip all tutorial vids
+    GameData *gd = Gm_GetGameData();
+    gd->is_showed_tutorial_airride = 1;
+    gd->is_showed_tutorial_topride = 1;
+    gd->is_showed_tutorial_city = 1;
+
+    // unlock everything
+    int *unlock_bitfield = (int *)0x80536EE8;
+    unlock_bitfield[0] = -1;
+    unlock_bitfield[1] = 0;
+
+    // completed checklist
+    int *airride_checklist = (int *)0x805367BC;
+    memset(airride_checklist, -1, 0x78);
+    int *topride_checklist = (int *)0x805369FC;
+    memset(topride_checklist, -1, 0x78);
+    int *city_checklist = (int *)0x805368d4;
+    memset(city_checklist, -1, 0x78);
+
 }
 
 void Netsync_AdjustGameLoop()

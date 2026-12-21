@@ -68,10 +68,14 @@ GOBJ *MusicChange_Create()
     JObj_AddSetAnim(j, 0, set, 0, 1);
 
     // move to pause model
-    JOBJ *pause_j = g3d->cityui_pause_gobj->hsd_object;
-    static u8 attach_to_joint[] = {0, 1, 1, 1};
-    JObj_GetChildPosition(pause_j, attach_to_joint[g3d->plyview_num - 1], &j->trans)
-    JObj_SetMtxDirtySub(j);
+    // to-do, better support air ride mode
+    if (Gm_IsInCity())
+    {
+        JOBJ *pause_j = g3d->cityui_pause_gobj->hsd_object;
+        static u8 attach_to_joint[] = {0, 1, 1, 1};
+        JObj_GetChildPosition(pause_j, attach_to_joint[g3d->plyview_num - 1], &j->trans)
+        JObj_SetMtxDirtySub(j);
+    }
 
     // adjust for widescreen
     if (g3d->plyview_num == 1 && wide_export)

@@ -77,7 +77,7 @@ static CamScissor map_viewport_2 = {
     .bottom = 225,
 };
 
-static int g_is_ply_viewport_2_vertical = 0;
+static int g_is_ply_viewport_2_horizontal = 0;
 static float ply_viewport_2_inf_y = (21.3f);
 static float ply_viewport_2_event_text_y = (18);
 static float ply_viewport_2_hud_scale = (0.9);
@@ -662,7 +662,7 @@ void HUDAdjust_CityPauseOptions(GOBJ *g)
         // player indicator
         HUDAdjust_Element(g, 6, true, SPLITKIND_NONE, WIDEALIGN_LEFT, HEIGHTALIGN_BOTTOM);
     }
-    else if (view_num == 2 && g_is_ply_viewport_2_vertical)
+    else if (view_num == 2 && g_is_ply_viewport_2_horizontal)
     {
         // move pause UI to the top of the screen
         static u8 jobj_idx_to_adjust[] = {1, 2, 6};
@@ -757,7 +757,7 @@ CODEPATCH_HOOKCREATE(0x80125d8c, "mr 3,28\n\t", HUDAdjust_PositionModel, "", 0)
 // splitscreen info frame
 void HUDAdjust_InfoBar(GOBJ *g)
 {
-    if (!g_is_ply_viewport_2_vertical || Gm_GetPlyViewNum() != 2)
+    if (!g_is_ply_viewport_2_horizontal || Gm_GetPlyViewNum() != 2)
         return;
     
     JOBJ *j = g->hsd_object;
@@ -952,9 +952,24 @@ CODEPATCH_HOOKCONDITIONALCREATE(0x8012083c, "mr 3, 27\n\t"
 
 float PlyCam_GetAspect(CamData *cam_data)
 {
-    return 1;
-
     PlayerCamData *ply_cam = cam_data->player_cam_data;
+
+    switch (ply_cam->lod)
+    {
+        default:
+        case (0):   // none?
+        case (1):   // 1p
+        return stc_plycam_lookup->param->aspect_mult_1p;
+        
+        case (2):   // 2p
+        float aspect = (g_is_ply_viewport_2_horizontal) ? stc_plycam_lookup->param->aspect_mult_1p : stc_plycam_lookup->param->aspect_mult_2p;
+        return aspect;
+        
+        case (3):   // 3-4p
+        return stc_plycam_lookup->param->aspect_mult_4p;
+    }
+
+    return 1;
 
     if (ply_cam->lod == 0)  // not active?
         return stc_plycam_lookup->param->aspect_mult_1p;
@@ -1025,51 +1040,28 @@ void PlyCam_SetFOV_Hook()
 {
     cmMainParamCommon *param = stc_plycam_lookup->param;
 
-    static float fov_divisor[] = {
-        (640.f - 0.f) / (480.f - 0.f),  // 1p
-        (636.f - 4.f) / (228.f - 20.f),  // 2p
-        (318.f - 10.f) / (228.f - 20.f),  // 3-4p
-    };
+    // float *fov_arr = (float *)&param->fov_1p;
 
-    float *fov_arr = (float *)&param->fov_1p;
-
-    // init fov values
-    if (!g_is_fov_cached)
-    {
-        for (int i = 0; i < 3; i++)
-            g_fov_cache[i] = fov_arr[i];
-        
-        g_is_fov_cached = 1;
-    }
-
-    // always 78
-    for (int i = 0; i < 3; i++)
-        fov_arr[i] = 78;
-
-    // for (int i = 0; i < 3; i++)
+    // // init fov values
+    // if (!g_is_fov_cached)
     // {
-    //     CamScissor viewport;
-    //     switch(i)
-    //     {
-    //         case (0):
-    //             PlyCam_GetFullscreenScissor(&viewport);
-    //             break;
-    //         case (1):
-    //         case (2):
-    //             ply_viewport_get[i - 1](0, &viewport);
-    //             break;
-    //     }
-
-    //     int width = viewport.right - viewport.left;
-    //     int height = viewport.bottom - viewport.top;
-    //     float ratio = (float)width / (float)height;
-    //     float new_fov = g_fov_cache[i] * (fov_divisor[i] / ratio);
-
-    //     OSReport("fov_%dp %.2f -> %.2f\n", i + 1, fov_arr[i], new_fov);
-
-    //     fov_arr[i] = new_fov;
-
+    //     for (int i = 0; i < 3; i++)
+    //         g_fov_cache[i] = fov_arr[i];
+        
+    //     g_is_fov_cached = 1;
     // }
+
+    // // always 78
+    // for (int i = 0; i < 3; i++)
+    //     fov_arr[i] = 78;
+
+    param->fov_1p = 78;
+    param->fov_4p = 78;
+
+    if (g_is_ply_viewport_2_horizontal)
+        param->fov_2p = 78;
+    else
+        param->fov_2p = 68;      // use the vanilla lower FOV in vertical splitscreen 
 
     return;
 }
@@ -1100,14 +1092,16 @@ void Wide_On3DLoadStart()
     for (int i = 0; i < GetElementsIn(wide_adjust_data); i++)
         *wide_adjust_data[i].ptr = wide_adjust_data[i].orig * mult;
 
-    // use vertical splitscreen when aspect ratio is 16:9 or higher
-    g_is_ply_viewport_2_vertical = (*stc_cobj_aspect >= wide_kind_fractions[WIDEKIND_169]);
+    // use horizontal splitscreen when aspect ratio is 21:9 or higher
+    g_is_ply_viewport_2_horizontal = (*stc_cobj_aspect >= wide_kind_fractions[WIDEKIND_219]) && 
+                                        (Gm_GetPlyViewNum() == 2);
 
     // get 2p splitscreen values
     CamScissor *viewport, *map_viewport;
     float hud_scale, event_text_y;
-    if (g_is_ply_viewport_2_vertical)
+    if (g_is_ply_viewport_2_horizontal)
     {
+        // splitscreen values
         viewport = ply_viewport_2_custom;
         map_viewport = &map_viewport_2_custom;
         hud_scale = ply_viewport_2_hud_scale;
@@ -1115,6 +1109,7 @@ void Wide_On3DLoadStart()
     }
     else
     {
+        // default values
         viewport = ply_viewport_2;
         map_viewport = &map_viewport_2;
         hud_scale = 1.2;
@@ -1128,7 +1123,7 @@ void Wide_On3DLoadStart()
     memcpy((void *)0x805d5330, map_viewport, sizeof(map_viewport_2_custom));  // viewport
     memcpy((void *)0x805d5338, map_viewport, sizeof(map_viewport_2_custom));  // scissor
     *((float*)0x805dfcfc) = hud_scale;
-    *((float*)0x805dfbfc) = event_text_y;
+    *((float*)0x805dfbfc) = event_text_y;       // fyi, this is also used in 4p
 
 }
 

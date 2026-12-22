@@ -644,5 +644,5 @@ void Dynamics_Think(Dynamics *d)
     for (int i = 0; i < d->bone_num - 1; i++)
         *((Vec3 *)&d->bones[i].joint->rot) = d->bones[i].rotation;
 
-    JObj_SetMtxDirtySub(d->bones->joint);
+    JObj_SetMtxDirtySub(d->bones[0].joint);
 }

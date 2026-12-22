@@ -150,10 +150,9 @@ must sync saves after all OnSaveLoadeds run!!
 Save > No Data will load the local save on each machine
 using No Data is saving to the hosts memcard?
 
-audio bugs, sounds cut off early
-enable server browser by default
+look into the hitch when loading a city trial replay, maybe its related to pulling in the match data over EXI twice
+
 only p1 icon is change in single race results?
-4p splitscreen event text is too high up
 mirror mode event compass points to wrong x axis
 target flight current score popup not adjusted
 slider length with replay rollbacks, Playback_GetTotalFrameNum counts replayed frames too so the total is too long

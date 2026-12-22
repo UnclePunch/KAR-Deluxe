@@ -878,9 +878,19 @@ void Replay_On3DLoadStart()
             // gd->ply_view_desc[fullscreen_ply].flag = PLYCAM_ON;
 
             // use splitscreen camera for all humans
+            int hmn_num = 0;
             for (int i = 0; i < GetElementsIn(gd->ply_view_desc); i++)
-                gd->ply_view_desc[i].flag = (starpole_buf->match.ply_desc[i].p_kind == PKIND_HMN) ? PLYCAM_ON : PLYCAM_OFF;
-            
+            {
+                s8 cam_flag = PLYCAM_OFF;
+                if (starpole_buf->match.ply_desc[i].p_kind == PKIND_HMN)
+                {
+                    cam_flag = PLYCAM_ON;
+                    hmn_num++;
+                }
+                gd->ply_view_desc[i].flag = cam_flag;
+            }
+            gd->view_num = hmn_num;
+
             // // use live view camera
             // for (int i = 0; i < GetElementsIn(gd->ply_view_desc); i++)
             //     gd->ply_view_desc[i].flag = PLYCAM_OFF;

@@ -366,7 +366,7 @@ int Netplay_WaitForClients()
     int result = Netplay_ReceiveInputs();
     g_rollback.is_rollback = (result & 0x80000000) >> 31;
     g_rollback.is_render = (result & 0x40000000) >> 30;
-    g_rollback.sim_frames = (result & 0x7FFFFFFF);
+    g_rollback.sim_frames = (result & 0x3FFFFFFF);
     g_rollback.confirm_frame = Netplay_ReceiveConfirmFrame();
 
     if (g_rollback.sim_frames > 0)
@@ -523,7 +523,7 @@ void Netsync_SyncGameData()
 
     // spoofing everything as unlocked i guess since differing checklists and settings
     // will cause a deync when navigating menus
-    
+
     // skip all tutorial vids
     GameData *gd = Gm_GetGameData();
     gd->is_showed_tutorial_airride = 1;

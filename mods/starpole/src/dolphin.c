@@ -285,6 +285,7 @@ void Netplay_CreateViewportTag(StarpoleDataDolphin *data)
     if (!data->netplay.is)
         return;
 
+    // only display these in splitscreen mode
     if (Gm_GetPlyViewNum() == 1)
         return;
 
@@ -729,12 +730,17 @@ void Netplay_On3DLoadEnd()
     if (!Dolphin_IsNetplay())
         return;
 
+    // always create player tags in netplay
     Netplay_CreatePlayerTags(dolphin_data);
 
-    // show onscreen names if someone is unplugged (spectating)
-    if (dolphin_data->netplay.ply == -1)
-        Netplay_CreateViewportTag(dolphin_data);
+    // show onscreen names (only shown in splitscreen mode)
+    Netplay_CreateViewportTag(dolphin_data);
 
+    // display inputs only when spectating netplay
+    if (Gm_GetPlyViewNum() > 1)
+        Netplay_CreateInputDisplay();
+
+    // create clientside music changer
     if (music_export && dolphin_data->netplay.ply != -1)
     {
         GOBJ_EZCreator(0, 0, 0,

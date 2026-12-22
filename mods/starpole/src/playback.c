@@ -99,7 +99,7 @@ void PlaybackMajor_ExitMinor()
     int dir = Scene_GetDirection();
     switch (dir)
     {
-        case (PAD_BUTTON_B):
+        default:
         Scene_SetNextMajor(MJRKIND_MENU);
         Scene_ExitMajor();
         break;

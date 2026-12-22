@@ -151,6 +151,7 @@ Save > No Data will load the local save on each machine
 using No Data is saving to the hosts memcard?
 
 look into the hitch when loading a city trial replay, maybe its related to pulling in the match data over EXI twice
+make a hoshi function for non game state affecting RNG call
 
 only p1 icon is change in single race results?
 mirror mode event compass points to wrong x axis

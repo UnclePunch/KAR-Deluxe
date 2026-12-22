@@ -377,9 +377,10 @@ void HUDAdjust_Element(GOBJ *g, int joint_index, int is_offset, SplitscreenKind 
             // in-game HUD adjustment w/ splitscreen
 
             HUDElementData *gp = g->userdata;
+            int view_idx = Ply_GetViewIndex(gp->ply);
 
-            PlyCam_GetScissor(gp->ply, &splitscreen_viewport);
-            PlyCam_GetOriginalViewport(gp->ply, &orig_viewport);
+            PlyCam_GetScissor(view_idx, &splitscreen_viewport);
+            PlyCam_GetOriginalViewport(view_idx, &orig_viewport);
 
             if (!is_split)
                 break;
@@ -390,14 +391,14 @@ void HUDAdjust_Element(GOBJ *g, int joint_index, int is_offset, SplitscreenKind 
                 default:
                 {
                     HUDElementData *pos_data = g3d->plyview_pos_gobj->userdata;
-                    pos_offset = pos_data->ply_hud.pos[gp->ply];
+                    pos_offset = pos_data->ply_hud.pos[view_idx];
                     break;
                 }
                 case (HUDKIND_CITYSTATBG):
                 case (HUDKIND_CITYSTATBAR):
                 {
                     HUDElementData *pos_data = g3d->cityui_pause_gobj->userdata;
-                    pos_offset = pos_data->city_pause.ply_offset[gp->ply];
+                    pos_offset = pos_data->city_pause.ply_offset[view_idx];
                     break;
                 }
             }

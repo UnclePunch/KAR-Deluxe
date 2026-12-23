@@ -242,6 +242,8 @@ void AltCourses_ApplyAltStages()
     if (!(minor_kind == MNRKIND_CITYPLYSELECT || minor_kind == MNRKIND_AIRRIDEPLYSELECT))
         return;
 
+    int rand_backup = **stc_rand_seed_ptr;
+
     for (int i = 0; i < g_alt_course_num; i++)
     {
         OptionDesc *option_desc = mod_settings.menu_ptr->options[i];
@@ -270,6 +272,8 @@ void AltCourses_ApplyAltStages()
         // overwrite pointer to this file
         stc_stagedesc[alt_course->kind].model_file = file_path;
     }
+
+    **stc_rand_seed_ptr = rand_backup;
 }
 
 void AltCourses_Init()

@@ -933,9 +933,10 @@ void Replay_On3DExit()
     if (!REPLAY_ENABLE)
         return;
 
-    Replay_SendMatchEnd();
+    if (replay_mode == REPLAY_RECORD)
+        Replay_SendMatchEnd();
 
-    if (replay_mode == REPLAY_PLAYBACK)
+    else if (replay_mode == REPLAY_PLAYBACK)
     {
         if (current_mod_save->size > 0)
             Starpole_RestoreModSave(current_mod_save);

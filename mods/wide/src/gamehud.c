@@ -1093,8 +1093,8 @@ void Wide_On3DLoadStart()
     for (int i = 0; i < GetElementsIn(wide_adjust_data); i++)
         *wide_adjust_data[i].ptr = wide_adjust_data[i].orig * mult;
 
-    // use horizontal splitscreen when aspect ratio is 21:9 or higher
-    g_is_ply_viewport_2_horizontal = (*stc_cobj_aspect >= wide_kind_fractions[WIDEKIND_219]) && 
+    // use horizontal splitscreen when aspect ratio is 16:9 or higher
+    g_is_ply_viewport_2_horizontal = (*stc_cobj_aspect >= wide_kind_fractions[WIDEKIND_169]) && 
                                         (Gm_GetPlyViewNum() == 2);
 
     // get 2p splitscreen values

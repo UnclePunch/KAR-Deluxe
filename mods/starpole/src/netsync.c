@@ -514,13 +514,12 @@ void Netsync_SyncGameData()
     if (!Starpole_IsPresent())
         return;
 
-    // send over our save data (disregarded if not the host)
     Starpole_BackupModSave(&starpole_buf->mod_save);
 
-    // restore save data that dolphin sent us
+    // send over our save data (disregarded if not the host)
     if (Netplay_SyncGameSave(&starpole_buf->mod_save))
-        Starpole_RestoreModSave(&starpole_buf->mod_save);
-
+        Starpole_RestoreModSave(&starpole_buf->mod_save);       // restore save data that dolphin sent us
+    
     // spoofing everything as unlocked i guess since differing checklists and settings
     // will cause a deync when navigating menus
 

@@ -14,6 +14,8 @@
 #include "wide/wide.h"
 #include "music/music.h"
 
+#include "hoshi/mod.h"
+
 StarpoleExport starpole_export = {0};
 MusicExport *music_export = 0;
 WideExport *wide_export = 0;
@@ -94,11 +96,20 @@ void On3DUnpause(int pause_ply)
     // Hash_DestroyText();
 }
 
+ModCredit *mod_credits[] = {
+    &(ModCredit) {
+        .role = "Input Display UI",
+        .names = (char *[]){ "riidefi", "stebler", "LydeumZ", NULL },
+    },
+    NULL,
+};
+
 ModDesc mod_desc = {
     .name = "Starpole Communication",
     .version.major = STARPOLE_VERSION_MAJOR,
     .version.minor = STARPOLE_VERSION_MINOR,
     .affects_gameplay = false,
+    .mod_credits = mod_credits,
     .OnBoot = OnBoot,
     .OnSaveLoaded = OnSaveLoaded,
     .OnSceneChange = OnSceneChange,
